@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  DEMO_USERS,
   INITIAL_AUDITS,
   INITIAL_AUDIT_LOGS,
   INITIAL_GUIDELINES,
@@ -27,7 +26,6 @@ import type {
 interface InventoryContextValue {
   user: UserProfile | null;
   isLoadingAuth: boolean;
-  isDemoMode: boolean;
   warehouses: Warehouse[];
   selectedWarehouseId: string; // 'ALL' for manager consolidated, or warehouse UUID
   setSelectedWarehouseId: (id: string) => void;
@@ -36,7 +34,6 @@ interface InventoryContextValue {
   audits: InventoryAudit[];
   guidelines: FacilityGuideline[];
   auditLogs: AuditLog[];
-  loginDemo: (email: string) => void;
   loginWithSupabase: (email: string, password: string) => Promise<{ error: string | null }>;
   logout: () => Promise<void>;
   // Officer catalog actions
@@ -84,8 +81,6 @@ interface InventoryContextValue {
 
 const InventoryContext = createContext<InventoryContextValue | null>(null);
 
-const SESSION_USER_KEY = 'educate_me_demo_user_id';
-
 export function InventoryProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -124,15 +119,6 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         } catch {
           // Fall back to unauthenticated state
         }
-      } else {
-        const savedId = typeof window !== 'undefined' ? sessionStorage.getItem(SESSION_USER_KEY) : null;
-        if (savedId && mounted) {
-          const found = DEMO_USERS.find((u) => u.id === savedId) ?? null;
-          setUser(found);
-          if (found && found.role !== 'manager' && found.warehouse_id) {
-            setSelectedWarehouseId(found.warehouse_id);
-          }
-        }
       }
       if (mounted) setIsLoadingAuth(false);
     }
@@ -158,24 +144,12 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     setAuditLogs((prev) => [entry, ...prev]);
   };
 
-  const loginDemo = (email: string) => {
-    const found = DEMO_USERS.find((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (!found) return;
-    setUser(found);
-    if (typeof window !== 'undefined') {
-      sessionStorage.setItem(SESSION_USER_KEY, found.id);
-    }
-    if (found.role === 'manager') {
-      setSelectedWarehouseId('ALL');
-    } else if (found.warehouse_id) {
-      setSelectedWarehouseId(found.warehouse_id);
-    }
-  };
-
   const loginWithSupabase = async (email: string, password: string): Promise<{ error: string | null }> => {
     if (!supabaseEnabled) {
-      loginDemo(email);
-      return { error: null };
+      return {
+        error:
+          'Authentication service is not configured. Connect Supabase environment variables in .env.local.',
+      };
     }
     const supabase = createClient();
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -199,9 +173,6 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     if (supabaseEnabled) {
       const supabase = createClient();
       await supabase.auth.signOut();
-    }
-    if (typeof window !== 'undefined') {
-      sessionStorage.removeItem(SESSION_USER_KEY);
     }
     setUser(null);
   };
@@ -548,7 +519,6 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         value={{
           user,
           isLoadingAuth,
-          isDemoMode: !supabaseEnabled,
           warehouses: WAREHOUSES,
           selectedWarehouseId: effectiveWarehouseId,
           setSelectedWarehouseId,
@@ -557,7 +527,6 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
           audits: scopedAudits,
           guidelines: scopedGuidelines,
           auditLogs,
-          loginDemo,
           loginWithSupabase,
           logout,
           createItem,

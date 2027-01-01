@@ -8,8 +8,22 @@ export const ALLOWED_IMAGE_MIME_TYPES = [
 
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
+const ALLOWED_EMAIL_DOMAINS = ['educateme.org', 'educateme.com'];
+
 export const loginSchema = z.object({
-  email: z.string().email('Enter a valid institutional email address'),
+  email: z
+    .string()
+    .trim()
+    .email('Enter a valid email address')
+    .refine(
+      (val) => {
+        const domain = val.split('@')[1]?.toLowerCase() ?? '';
+        return ALLOWED_EMAIL_DOMAINS.includes(domain);
+      },
+      {
+        message: 'Invalid account domain. Use your @educateme.org or @educateme.com email.',
+      }
+    ),
   password: z
     .string()
     .min(10, 'Password must be at least 10 characters')

@@ -1,11 +1,6 @@
 -- Educate Me Foundation — Programs Inventory Management System
--- Seed Script: 3 Regional Warehouses & Institutional SOPs
--- Note: Zero Credential Exposure Policy — plaintext passwords are NEVER stored in seed scripts.
--- Create auth.users entries via Supabase Auth Dashboard / Admin API for:
---   Manager:           Ahmed_Manger@EducateMe.com (warehouse_id = NULL)
---   Officer (ASW):     Aya_Aswan@EducateMe.com
---   Officer (CAI-MD):  Mohamed_ma3ady@EducateMe.com
---   Officer (DMT):     Heba_Demyat@EducateMe.com
+-- Seed Script: 3 Regional Warehouses
+-- Note: Zero Credential Exposure Policy — user accounts and credentials are provisioned exclusively via Supabase Auth.
 
 INSERT INTO public.warehouses (id, name, code, city, address, is_active)
 VALUES

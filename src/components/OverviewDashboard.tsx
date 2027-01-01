@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  ClipboardCheck,
   Download,
   FileDown,
   Package,
@@ -30,7 +29,7 @@ export function OverviewDashboard() {
 
   const branchLabel =
     selectedWarehouseId === 'ALL'
-      ? 'All Branches (Consolidated)'
+      ? 'All Branches'
       : whMap.get(selectedWarehouseId)?.name ?? 'Branch';
 
   const metrics = useMemo(() => {
@@ -55,18 +54,7 @@ export function OverviewDashboard() {
       damaged: damagedItems.length,
     };
     const totalItemsCount = items.length || 1;
-
-    const checkedOutUnits = loans
-      .filter((l) => l.status === 'approved' || l.status === 'overdue' || l.status === 'returned')
-      .reduce((acc, l) => acc + l.items.reduce((s, li) => s + li.quantity_issued, 0), 0);
-    const returnedUnits = loans
-      .filter((l) => l.status === 'returned')
-      .reduce((acc, l) => acc + l.items.reduce((s, li) => s + li.quantity_issued, 0), 0);
-
-    const latestAudit = audits[0];
-    const hasEscalation = audits.some((a) =>
-      a.items.some((ai) => ai.discrepancy !== 0)
-    );
+    const hasEscalation = audits.some((a) => a.items.some((ai) => ai.discrepancy !== 0));
 
     return {
       pendingApprovals,
@@ -78,10 +66,6 @@ export function OverviewDashboard() {
       pctDurable,
       condCounts,
       totalItemsCount,
-      checkedOutUnits,
-      returnedUnits,
-      netFieldRetention: Math.max(0, checkedOutUnits - returnedUnits),
-      latestAudit,
       hasEscalation,
     };
   }, [items, loans, audits]);
@@ -90,71 +74,65 @@ export function OverviewDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Header & Single-Click Reporting */}
+      {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#48F5C4]">
-            Educate Me Foundation — Programs Inventory
-          </p>
-          <h1 className="text-2xl font-bold text-white mt-0.5">
-            {user.role === 'manager'
-              ? 'Manager Executive Overview'
-              : user.role === 'inventory_officer'
-              ? 'Branch Operations Queue'
-              : 'Staff Self-Service Portal'}
-          </h1>
-        </div>
+        <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+          {user.role === 'manager'
+            ? 'Executive Overview'
+            : user.role === 'inventory_officer'
+            ? 'Branch Operations'
+            : 'My Inventory'}
+        </h1>
 
         {(user.role === 'manager' || user.role === 'inventory_officer') && (
-          <div className="flex flex-wrap items-center gap-2.5 no-print">
+          <div className="flex items-center gap-2.5 no-print">
             <button
               type="button"
               onClick={() => exportOperationalCsv(branchLabel, items, loans, warehouses)}
-              className="touch-target inline-flex items-center gap-2 rounded-lg bg-[#344861] hover:bg-[#344861]/80 border border-slate-600 px-3.5 py-2 text-xs font-medium text-white cursor-pointer"
+              className="touch-target inline-flex items-center gap-2 rounded-lg bg-[#344861] hover:bg-[#3E5573] border border-[#455D7A] px-3.5 py-2 text-xs font-medium text-white transition-colors duration-150 cursor-pointer"
             >
               <Download className="w-4 h-4 text-[#48F5C4]" />
-              <span>Export Audit CSV</span>
+              <span>Export CSV</span>
             </button>
             <button
               type="button"
               onClick={triggerPdfBriefPrint}
-              className="touch-target inline-flex items-center gap-2 rounded-lg bg-[#48F5C4] text-[#101828] px-3.5 py-2 text-xs font-semibold hover:opacity-90 cursor-pointer"
+              className="touch-target inline-flex items-center gap-2 rounded-lg bg-[#48F5C4] text-[#101828] px-3.5 py-2 text-xs font-semibold hover:opacity-90 transition-opacity duration-150 cursor-pointer"
             >
               <FileDown className="w-4 h-4" />
-              <span>Download PDF Brief</span>
+              <span>PDF Brief</span>
             </button>
           </div>
         )}
       </div>
 
-      {/* Manager Branch Filter / Switcher */}
+      {/* Manager Branch Switcher */}
       {user.role === 'manager' && (
         <div
-          className="bg-[#344861] rounded-xl p-3 border border-slate-600/60 flex flex-wrap items-center gap-2 no-print"
+          className="inline-flex flex-wrap items-center gap-1.5 bg-[#344861] rounded-xl p-1.5 border border-[#455D7A] no-print"
           role="group"
           aria-label="Branch Filter"
         >
-          <span className="text-xs font-semibold text-slate-300 px-2">BRANCH FILTER:</span>
           <button
             type="button"
             onClick={() => setSelectedWarehouseId('ALL')}
-            className={`touch-target px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`touch-target px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer ${
               selectedWarehouseId === 'ALL'
                 ? 'bg-[#48F5C4] text-[#101828]'
-                : 'bg-[#101828] text-slate-300 hover:text-white'
+                : 'text-slate-300 hover:text-white'
             }`}
           >
-            All Branches (Consolidated)
+            All Branches
           </button>
           {warehouses.map((wh) => (
             <button
               key={wh.id}
               type="button"
               onClick={() => setSelectedWarehouseId(wh.id)}
-              className={`touch-target px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`touch-target px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer ${
                 selectedWarehouseId === wh.id
                   ? 'bg-[#48F5C4] text-[#101828]'
-                  : 'bg-[#101828] text-slate-300 hover:text-white'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               {wh.city} ({wh.code})
@@ -163,184 +141,177 @@ export function OverviewDashboard() {
         </div>
       )}
 
-      {/* High-Level KPI Banner (4 Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-[#344861] rounded-xl p-5 border border-slate-600/50">
+      {/* Compact 4-KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-[#344861] rounded-xl p-4 sm:p-5 border border-[#455D7A]">
           <p className="text-xs font-medium text-slate-300">Pending Approvals</p>
-          <p className="text-3xl font-bold text-[#48F5C4] mt-2">
+          <p className="text-2xl sm:text-3xl font-bold text-[#48F5C4] mt-1.5">
             {String(metrics.pendingApprovals).padStart(2, '0')}
           </p>
-          <p className="text-xs text-slate-400 mt-1">Requests awaiting officer review</p>
         </div>
 
         <div
-          className={`rounded-xl p-5 border ${
+          className={`rounded-xl p-4 sm:p-5 border ${
             metrics.overdueLoans.length > 0
-              ? 'bg-red-950/40 border-red-500/60'
-              : 'bg-[#344861] border-slate-600/50'
+              ? 'bg-red-950/60 border-red-500/60'
+              : 'bg-[#344861] border-[#455D7A]'
           }`}
         >
-          <p className="text-xs font-medium text-slate-200">Active & Overdue Checkouts</p>
-          <div className="flex items-baseline gap-2 mt-2">
-            <p className="text-3xl font-bold text-white">
+          <p className="text-xs font-medium text-slate-200">Active / Overdue</p>
+          <div className="flex items-baseline gap-2 mt-1.5">
+            <p className="text-2xl sm:text-3xl font-bold text-white">
               {String(metrics.activeLoans.length).padStart(2, '0')}
             </p>
             {metrics.overdueLoans.length > 0 && (
-              <span className="text-xs font-semibold text-red-300 bg-red-900/60 px-2 py-0.5 rounded">
-                {metrics.overdueLoans.length} OVERDUE
+              <span className="text-[11px] font-semibold text-red-200">
+                {metrics.overdueLoans.length} overdue
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-300 mt-1">Current field deployments</p>
         </div>
 
-        <div className="bg-[#344861] rounded-xl p-5 border border-slate-600/50">
-          <p className="text-xs font-medium text-slate-300">Stock Threshold Alerts</p>
-          <p className="text-3xl font-bold text-amber-300 mt-2">
+        <div className="bg-[#344861] rounded-xl p-4 sm:p-5 border border-[#455D7A]">
+          <p className="text-xs font-medium text-slate-300">Low Stock</p>
+          <p className="text-2xl sm:text-3xl font-bold text-amber-300 mt-1.5">
             {String(metrics.lowStockItems.length).padStart(2, '0')}
           </p>
-          <p className="text-xs text-slate-400 mt-1">Items at or below safety balance</p>
         </div>
 
-        <div className="bg-[#344861] rounded-xl p-5 border border-slate-600/50">
+        <div className="bg-[#344861] rounded-xl p-4 sm:p-5 border border-[#455D7A]">
           <p className="text-xs font-medium text-slate-300">Audit Status</p>
           <div className="flex items-center gap-2 mt-2">
             {metrics.hasEscalation ? (
-              <ShieldAlert className="w-6 h-6 text-red-400" />
+              <ShieldAlert className="w-5 h-5 text-red-400" />
             ) : (
-              <CheckCircle2 className="w-6 h-6 text-[#48F5C4]" />
+              <CheckCircle2 className="w-5 h-5 text-[#48F5C4]" />
             )}
-            <span className="text-lg font-bold text-white">
-              {metrics.hasEscalation ? 'VARIANCE' : 'COMPLIANT'}
+            <span className="text-base sm:text-lg font-bold text-white">
+              {metrics.hasEscalation ? 'Variance' : 'Compliant'}
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            {metrics.latestAudit
-              ? `Last: ${metrics.latestAudit.audit_date} (${metrics.latestAudit.audit_period})`
-              : 'Next scheduled: Last Friday'}
-          </p>
         </div>
       </div>
 
-      {/* Exception-First Queue */}
-      <section className="bg-[#344861] rounded-xl p-5 border border-slate-600/50">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-[#48F5C4]" />
-            <h2 className="text-base font-semibold text-white">
-              Exception Feed (Critical Items Requiring Attention)
-            </h2>
+      {/* Primary Focal Widget (2/3) + Compact Stock Summary (1/3) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        {/* Primary Focal Widget: Exception & Action Queue */}
+        <section className="lg:col-span-2 bg-[#344861] rounded-xl p-5 sm:p-6 border border-[#455D7A]">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-[#48F5C4]" />
+              <h2 className="text-base font-semibold text-white">Priority Exceptions</h2>
+            </div>
+            <span className="text-xs text-slate-300">{branchLabel}</span>
           </div>
-          <span className="text-xs text-slate-300">{branchLabel}</span>
-        </div>
 
-        <div className="space-y-2.5">
-          {metrics.overdueLoans.map((loan) => {
-            const code = whMap.get(loan.warehouse_id)?.code ?? 'BR';
-            const firstItem = items.find((i) => i.id === loan.items[0]?.item_id);
-            return (
-              <div
-                key={loan.id}
-                className="rounded-lg bg-[#101828] border-l-4 border-red-400 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
-              >
-                <div className="text-sm">
-                  <span className="font-semibold text-red-300">[{code}] Overdue:</span>{' '}
-                  <span className="text-white font-medium">
-                    {loan.items[0]?.quantity_issued ?? loan.items[0]?.quantity_requested}x{' '}
-                    {firstItem?.name ?? 'Equipment'}
-                  </span>{' '}
-                  <span className="text-slate-300">
-                    — Project: {loan.project_name} — Borrower: {loan.borrower_name} (Due:{' '}
-                    {loan.expected_return_date})
-                  </span>
-                </div>
-                <Link
-                  href="/loans"
-                  className="text-xs font-semibold text-[#48F5C4] hover:underline shrink-0 inline-flex items-center gap-1"
+          <div className="space-y-3">
+            {metrics.overdueLoans.map((loan) => {
+              const code = whMap.get(loan.warehouse_id)?.code ?? 'BR';
+              const firstItem = items.find((i) => i.id === loan.items[0]?.item_id);
+              return (
+                <div
+                  key={loan.id}
+                  className="rounded-lg bg-[#101828] border-l-4 border-red-400 px-4 py-3.5 flex items-center justify-between gap-3"
                 >
-                  <span>Inspect</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            );
-          })}
-
-          {metrics.damagedItems.map((item) => {
-            const code = whMap.get(item.warehouse_id)?.code ?? 'BR';
-            return (
-              <div
-                key={item.id}
-                className="rounded-lg bg-[#101828] border-l-4 border-amber-400 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
-              >
-                <div className="text-sm">
-                  <span className="font-semibold text-amber-300">[{code}] Damaged / Zone Q:</span>{' '}
-                  <span className="text-white font-medium">{item.name}</span>{' '}
-                  <span className="text-slate-300">
-                    — Location: {item.storage_location} — {item.item_guidelines ?? 'Awaiting repair/write-off'}
-                  </span>
+                  <div className="text-sm min-w-0">
+                    <p className="font-medium text-white truncate">
+                      <span className="text-red-300 font-semibold">[{code}] Overdue:</span>{' '}
+                      {loan.items[0]?.quantity_issued ?? loan.items[0]?.quantity_requested}x{' '}
+                      {firstItem?.name ?? 'Equipment'}
+                    </p>
+                    <p className="text-xs text-slate-400 mt-0.5 truncate">
+                      {loan.project_name} · {loan.borrower_name} · Due {loan.expected_return_date}
+                    </p>
+                  </div>
+                  <Link
+                    href="/loans"
+                    className="touch-target inline-flex items-center gap-1 text-xs font-semibold text-[#48F5C4] hover:underline shrink-0"
+                  >
+                    <span>Review</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
-                <Link
-                  href="/catalog"
-                  className="text-xs font-semibold text-[#48F5C4] hover:underline shrink-0 inline-flex items-center gap-1"
-                >
-                  <span>View Asset</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            );
-          })}
+              );
+            })}
 
-          {metrics.lowStockItems.map((item) => {
-            const code = whMap.get(item.warehouse_id)?.code ?? 'BR';
-            return (
-              <div
-                key={`low-${item.id}`}
-                className="rounded-lg bg-[#101828] border-l-4 border-[#48F5C4] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
-              >
-                <div className="text-sm">
-                  <span className="font-semibold text-[#48F5C4]">[{code}] Stock Alert:</span>{' '}
-                  <span className="text-white font-medium">{item.name}</span>{' '}
-                  <span className="text-slate-300">
-                    — {item.quantity_available} units remaining (Threshold: {item.min_threshold})
-                  </span>
+            {metrics.damagedItems.map((item) => {
+              const code = whMap.get(item.warehouse_id)?.code ?? 'BR';
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-lg bg-[#101828] border-l-4 border-amber-400 px-4 py-3.5 flex items-center justify-between gap-3"
+                >
+                  <div className="text-sm min-w-0">
+                    <p className="font-medium text-white truncate">
+                      <span className="text-amber-300 font-semibold">[{code}] Quarantine:</span>{' '}
+                      {item.name}
+                    </p>
+                    <p className="text-xs text-slate-400 mt-0.5 truncate">
+                      {item.storage_location}
+                    </p>
+                  </div>
+                  <Link
+                    href="/catalog"
+                    className="touch-target inline-flex items-center gap-1 text-xs font-semibold text-[#48F5C4] hover:underline shrink-0"
+                  >
+                    <span>View</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
-                <Link
-                  href="/catalog"
-                  className="text-xs font-semibold text-[#48F5C4] hover:underline shrink-0 inline-flex items-center gap-1"
+              );
+            })}
+
+            {metrics.lowStockItems.map((item) => {
+              const code = whMap.get(item.warehouse_id)?.code ?? 'BR';
+              return (
+                <div
+                  key={`low-${item.id}`}
+                  className="rounded-lg bg-[#101828] border-l-4 border-[#48F5C4] px-4 py-3.5 flex items-center justify-between gap-3"
                 >
-                  <span>Catalog</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            );
-          })}
+                  <div className="text-sm min-w-0">
+                    <p className="font-medium text-white truncate">
+                      <span className="text-[#48F5C4] font-semibold">[{code}] Low Stock:</span>{' '}
+                      {item.name}
+                    </p>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      {item.quantity_available} left (Threshold: {item.min_threshold})
+                    </p>
+                  </div>
+                  <Link
+                    href="/catalog"
+                    className="touch-target inline-flex items-center gap-1 text-xs font-semibold text-[#48F5C4] hover:underline shrink-0"
+                  >
+                    <span>Catalog</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              );
+            })}
 
-          {metrics.overdueLoans.length === 0 &&
-            metrics.damagedItems.length === 0 &&
-            metrics.lowStockItems.length === 0 && (
-              <div className="rounded-lg bg-[#101828] px-4 py-6 text-center text-sm text-slate-300">
-                All operations in <span className="text-white font-medium">{branchLabel}</span> are
-                on track with zero active exceptions.
-              </div>
-            )}
-        </div>
-      </section>
+            {metrics.overdueLoans.length === 0 &&
+              metrics.damagedItems.length === 0 &&
+              metrics.lowStockItems.length === 0 && (
+                <div className="rounded-lg bg-[#101828] px-4 py-8 text-center text-sm text-slate-300">
+                  No active exceptions in {branchLabel}.
+                </div>
+              )}
+          </div>
+        </section>
 
-      {/* Visual Metric Breakdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <section className="bg-[#344861] rounded-xl p-5 border border-slate-600/50 space-y-4">
+        {/* Secondary Summary Widget */}
+        <section className="bg-[#344861] rounded-xl p-5 sm:p-6 border border-[#455D7A] space-y-5">
           <div className="flex items-center gap-2">
             <Package className="w-5 h-5 text-[#48F5C4]" />
-            <h2 className="text-base font-semibold text-white">Stock by Category</h2>
+            <h2 className="text-base font-semibold text-white">Stock Health</h2>
           </div>
 
           <div className="space-y-3">
             <div>
-              <div className="flex justify-between text-xs mb-1.5">
-                <span className="text-slate-200 font-medium">Consumables</span>
+              <div className="flex justify-between text-xs mb-1">
+                <span className="text-slate-200">Consumables</span>
                 <span className="text-[#48F5C4] font-semibold">{metrics.pctConsumable}%</span>
               </div>
-              <div className="h-3 rounded-full bg-[#101828] overflow-hidden">
+              <div className="h-2 rounded-full bg-[#101828] overflow-hidden">
                 <div
                   className="h-full bg-[#48F5C4] rounded-full"
                   style={{ width: `${metrics.pctConsumable}%` }}
@@ -349,11 +320,11 @@ export function OverviewDashboard() {
             </div>
 
             <div>
-              <div className="flex justify-between text-xs mb-1.5">
-                <span className="text-slate-200 font-medium">Durable Assets</span>
+              <div className="flex justify-between text-xs mb-1">
+                <span className="text-slate-200">Durable Assets</span>
                 <span className="text-sky-300 font-semibold">{metrics.pctDurable}%</span>
               </div>
-              <div className="h-3 rounded-full bg-[#101828] overflow-hidden">
+              <div className="h-2 rounded-full bg-[#101828] overflow-hidden">
                 <div
                   className="h-full bg-sky-400 rounded-full"
                   style={{ width: `${metrics.pctDurable}%` }}
@@ -362,49 +333,23 @@ export function OverviewDashboard() {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-600/50 grid grid-cols-3 gap-2 text-center">
-            <div className="bg-[#101828] rounded-lg p-2.5">
-              <p className="text-[11px] text-slate-400">Checkouts</p>
-              <p className="text-base font-bold text-white">{metrics.checkedOutUnits} units</p>
-            </div>
-            <div className="bg-[#101828] rounded-lg p-2.5">
-              <p className="text-[11px] text-slate-400">Returns</p>
-              <p className="text-base font-bold text-white">{metrics.returnedUnits} units</p>
-            </div>
-            <div className="bg-[#101828] rounded-lg p-2.5">
-              <p className="text-[11px] text-slate-400">Net Field</p>
-              <p className="text-base font-bold text-[#48F5C4]">
-                {metrics.netFieldRetention} units
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-[#344861] rounded-xl p-5 border border-slate-600/50 space-y-4">
-          <div className="flex items-center gap-2">
-            <ClipboardCheck className="w-5 h-5 text-[#48F5C4]" />
-            <h2 className="text-base font-semibold text-white">Condition Health Breakdown</h2>
-          </div>
-
-          <div className="space-y-3">
+          <div className="pt-4 border-t border-[#455D7A] space-y-2.5">
             {[
               { label: 'New', count: metrics.condCounts.new, color: 'bg-[#48F5C4]' },
               { label: 'Used Good', count: metrics.condCounts.used_good, color: 'bg-sky-400' },
               { label: 'Used Fair', count: metrics.condCounts.used_fair, color: 'bg-amber-400' },
-              { label: 'Damaged (Zone Q)', count: metrics.condCounts.damaged, color: 'bg-red-400' },
+              { label: 'Damaged', count: metrics.condCounts.damaged, color: 'bg-red-400' },
             ].map((row) => {
               const pct = Math.round((row.count / metrics.totalItemsCount) * 100);
               return (
-                <div key={row.label}>
-                  <div className="flex justify-between text-xs mb-1">
+                <div key={row.label} className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${row.color}`} />
                     <span className="text-slate-200">{row.label}</span>
-                    <span className="text-slate-300 font-medium">
-                      {row.count} items ({pct}%)
-                    </span>
                   </div>
-                  <div className="h-2.5 rounded-full bg-[#101828] overflow-hidden">
-                    <div className={`h-full ${row.color} rounded-full`} style={{ width: `${pct}%` }} />
-                  </div>
+                  <span className="text-slate-300 font-medium">
+                    {row.count} ({pct}%)
+                  </span>
                 </div>
               );
             })}
