@@ -1,0 +1,107 @@
+import { z } from 'zod';
+
+export const ALLOWED_IMAGE_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
+
+export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export const loginSchema = z.object({
+  email: z.string().email('Enter a valid institutional email address'),
+  password: z
+    .string()
+    .min(10, 'Password must be at least 10 characters')
+    .regex(/[A-Z]/, 'Password must include an uppercase letter')
+    .regex(/[a-z]/, 'Password must include a lowercase letter')
+    .regex(/[0-9]/, 'Password must include a number')
+    .regex(/[^A-Za-z0-9]/, 'Password must include a special character'),
+});
+
+export const itemFormSchema = z
+  .object({
+    name: z.string().min(2, 'Item name is required').max(140),
+    description: z.string().max(1000).optional().nullable(),
+    category: z.enum(['consumable', 'durable_asset']),
+    quantity_total: z.coerce.number().int().min(0, 'Must be 0 or more'),
+    quantity_available: z.coerce.number().int().min(0, 'Must be 0 or more'),
+    min_threshold: z.coerce.number().int().min(0).default(5),
+    color: z.string().max(60).optional().nullable(),
+    physical_properties: z
+      .array(
+        z.enum([
+          'fragile',
+          'heavy',
+          'temperature_sensitive',
+          'optical',
+          'battery_operated',
+        ])
+      )
+      .default([]),
+    condition: z.enum(['new', 'used_good', 'used_fair', 'damaged']),
+    is_reusable: z.boolean().default(true),
+    storage_location: z.string().min(2, 'Storage zone/shelf is required').max(100),
+    item_guidelines: z.string().max(1000).optional().nullable(),
+  })
+  .refine((data) => data.quantity_available <= data.quantity_total, {
+    message: 'Available quantity cannot exceed total physical count',
+    path: ['quantity_available'],
+  });
+
+export const loanRequestSchema = z.object({
+  borrower_name: z.string().min(2, 'Borrower name is required').max(120),
+  project_name: z.string().min(2, 'Project or workshop name is required').max(160),
+  project_manager: z.string().min(2, 'Supervising Project Manager is required').max(120),
+  loan_duration_days: z.coerce.number().int().min(1, 'Minimum 1 day').max(365),
+  requested_date: z.string().min(1, 'Requested date is required'),
+  notes: z.string().max(1000).optional().nullable(),
+  sop_acknowledged: z.boolean().refine((val) => val === true, {
+    message: 'You must acknowledge warehouse handling & transport SOPs before submitting',
+  }),
+  items: z
+    .array(
+      z.object({
+        item_id: z.string().min(1),
+        quantity_requested: z.coerce.number().int().min(1, 'Quantity must be at least 1'),
+      })
+    )
+    .min(1, 'Select at least one item to request'),
+});
+
+export const loanRejectionSchema = z.object({
+  rejection_reason: z
+    .string()
+    .min(5, 'Provide a clear operational justification (at least 5 characters)')
+    .max(500),
+});
+
+export const returnInspectionSchema = z.object({
+  items: z.array(
+    z.object({
+      loan_request_item_id: z.string().min(1),
+      return_condition: z.enum(['new', 'used_good', 'used_fair', 'damaged']),
+      is_reusable_on_return: z.boolean(),
+    })
+  ),
+  notes: z.string().max(500).optional().nullable(),
+});
+
+export const guidelineSchema = z.object({
+  warehouse_id: z.string().nullable(),
+  scope: z.enum(['warehouse', 'facility', 'handling', 'safety', 'audit', 'loan_policy']),
+  title: z.string().min(3, 'Title is required').max(160),
+  content: z.string().min(10, 'Procedure content is required').max(3000),
+  severity_or_priority: z.enum(['info', 'important', 'critical']),
+  requires_acknowledgment: z.boolean().default(false),
+});
+
+export function validateImageFile(file: File): string | null {
+  if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number])) {
+    return 'Only JPEG, PNG, and WebP images are permitted.';
+  }
+  if (file.size > MAX_IMAGE_SIZE_BYTES) {
+    return 'Image exceeds the 5 MB maximum upload size.';
+  }
+  return null;
+}
