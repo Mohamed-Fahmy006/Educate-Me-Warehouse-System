@@ -9,7 +9,7 @@ import { registerEmployeeSchema } from '@/lib/validation/schemas';
 import type { UserRole } from '@/types/database';
 
 export default function TeamPage() {
-  const { user, employees, warehouses, registerEmployee, updateEmployee } = useInventory();
+  const { user, t, employees, warehouses, registerEmployee, updateEmployee } = useInventory();
   const whMap = useMemo(() => new Map(warehouses.map((w) => [w.id, w])), [warehouses]);
 
   const [fullName, setFullName] = useState('');
@@ -26,7 +26,7 @@ export default function TeamPage() {
     return (
       <AppShell>
         <div className="bg-[#344861] rounded-xl p-6 border border-[#455D7A] text-sm text-slate-200">
-          Access Restricted: Only the Programs Manager can register employees and assign roles.
+          {t.team.restricted}
         </div>
       </AppShell>
     );
@@ -56,9 +56,7 @@ export default function TeamPage() {
       return;
     }
 
-    setSuccess(
-      `${parsed.data.full_name} registered. They can now set their own password on the Sign In page.`
-    );
+    setSuccess(`${parsed.data.full_name} — ${parsed.data.email}`);
     setFullName('');
     setEmail('');
   };
@@ -69,7 +67,7 @@ export default function TeamPage() {
         <div className="flex items-center gap-2.5">
           <Users className="w-6 h-6 text-[#48F5C4]" />
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-            Employee Registration & Roles
+            {t.team.title}
           </h1>
         </div>
 
@@ -78,24 +76,25 @@ export default function TeamPage() {
           onSubmit={handleRegister}
           className="bg-[#344861] rounded-xl p-5 sm:p-6 border border-[#455D7A] space-y-4"
         >
-          <h2 className="text-sm font-semibold text-white">Register New Employee</h2>
+          <h2 className="text-sm font-semibold text-white">{t.team.registerTitle}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div>
-              <label className="block text-xs text-slate-200 mb-1">Full Name</label>
+              <label className="block text-xs text-slate-200 mb-1">{t.team.fullName}</label>
               <input
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Employee full name"
+                placeholder={t.team.fullNamePlaceholder}
                 className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-slate-200 mb-1">Institutional Email</label>
+              <label className="block text-xs text-slate-200 mb-1">{t.team.email}</label>
               <input
                 type="email"
                 required
+                dir="ltr"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@educateme.com"
@@ -104,20 +103,20 @@ export default function TeamPage() {
             </div>
 
             <div>
-              <label className="block text-xs text-slate-200 mb-1">Assigned Role</label>
+              <label className="block text-xs text-slate-200 mb-1">{t.team.assignedRole}</label>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as UserRole)}
                 className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
               >
-                <option value="staff">Staff Member</option>
-                <option value="inventory_officer">Warehouse Officer</option>
-                <option value="manager">Programs Manager</option>
+                <option value="staff">{t.roles.staff}</option>
+                <option value="inventory_officer">{t.roles.inventory_officer}</option>
+                <option value="manager">{t.roles.manager}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs text-slate-200 mb-1">Assigned Branch</label>
+              <label className="block text-xs text-slate-200 mb-1">{t.team.assignedBranch}</label>
               <select
                 disabled={role === 'manager'}
                 value={role === 'manager' ? '' : warehouseId}
@@ -125,7 +124,7 @@ export default function TeamPage() {
                 className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white disabled:opacity-50"
               >
                 {role === 'manager' ? (
-                  <option value="">All Branches (Global)</option>
+                  <option value="">{t.team.allBranchesGlobal}</option>
                 ) : (
                   warehouses.map((w) => (
                     <option key={w.id} value={w.id}>
@@ -157,22 +156,22 @@ export default function TeamPage() {
               className="touch-target inline-flex items-center gap-2 rounded-lg bg-[#48F5C4] text-[#101828] font-semibold text-xs px-4 py-2.5 hover:opacity-90 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Register Employee</span>
+              <span>{t.team.registerBtn}</span>
             </button>
           </div>
         </form>
 
         {/* Employee Directory */}
         <div className="bg-[#344861] rounded-xl border border-[#455D7A] overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-start text-xs">
             <thead className="bg-[#101828] text-slate-300 uppercase">
               <tr>
-                <th className="px-4 py-3">Employee</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Branch</th>
-                <th className="px-4 py-3">Password Status</th>
-                <th className="px-4 py-3 text-right">Access</th>
+                <th className="px-4 py-3 text-start">{t.team.employee}</th>
+                <th className="px-4 py-3 text-start">{t.team.email}</th>
+                <th className="px-4 py-3 text-start">{t.team.role}</th>
+                <th className="px-4 py-3 text-start">{t.team.branch}</th>
+                <th className="px-4 py-3 text-start">{t.team.passwordStatus}</th>
+                <th className="px-4 py-3 text-end">{t.team.access}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#455D7A]/60">
@@ -182,7 +181,9 @@ export default function TeamPage() {
                 return (
                   <tr key={emp.id} className="hover:bg-[#101828]/40">
                     <td className="px-4 py-3 font-medium text-white">{emp.full_name}</td>
-                    <td className="px-4 py-3 text-slate-300">{emp.email}</td>
+                    <td className="px-4 py-3 text-slate-300" dir="ltr">
+                      {emp.email}
+                    </td>
                     <td className="px-4 py-3">
                       <select
                         disabled={isSelf}
@@ -198,14 +199,14 @@ export default function TeamPage() {
                         }
                         className="rounded-lg bg-[#101828] border border-[#455D7A] px-2.5 py-1.5 text-xs text-white disabled:opacity-60"
                       >
-                        <option value="staff">Staff</option>
-                        <option value="inventory_officer">Warehouse Officer</option>
-                        <option value="manager">Manager</option>
+                        <option value="staff">{t.roles.staff}</option>
+                        <option value="inventory_officer">{t.roles.inventory_officer}</option>
+                        <option value="manager">{t.roles.manager}</option>
                       </select>
                     </td>
                     <td className="px-4 py-3">
                       {emp.role === 'manager' ? (
-                        <span className="text-slate-400">All Branches</span>
+                        <span className="text-slate-400">{t.dashboard.allBranches}</span>
                       ) : (
                         <select
                           value={emp.warehouse_id ?? ''}
@@ -231,10 +232,10 @@ export default function TeamPage() {
                             : 'bg-amber-950/70 text-amber-200'
                         }`}
                       >
-                        {emp.password_set ? 'Active' : 'Pending Setup'}
+                        {emp.password_set ? t.team.active : t.team.pendingSetup}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-end">
                       {!isSelf && (
                         <button
                           type="button"
@@ -248,12 +249,12 @@ export default function TeamPage() {
                           {emp.is_active ? (
                             <>
                               <UserCheck className="w-3.5 h-3.5 text-[#48F5C4]" />
-                              <span>Enabled</span>
+                              <span>{t.team.enabled}</span>
                             </>
                           ) : (
                             <>
                               <UserX className="w-3.5 h-3.5" />
-                              <span>Disabled</span>
+                              <span>{t.team.disabled}</span>
                             </>
                           )}
                         </button>

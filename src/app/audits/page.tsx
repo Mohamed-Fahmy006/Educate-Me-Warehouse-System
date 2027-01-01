@@ -8,7 +8,7 @@ import { useInventory } from '@/context/InventoryContext';
 import type { AuditFrequency, ItemCondition } from '@/types/database';
 
 export default function AuditsPage() {
-  const { user, items, audits, warehouses, createAuditSession, signOffAudit } = useInventory();
+  const { user, t, items, audits, warehouses, createAuditSession, signOffAudit } = useInventory();
   const whMap = useMemo(() => new Map(warehouses.map((w) => [w.id, w])), [warehouses]);
   const itemMap = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
@@ -23,8 +23,8 @@ export default function AuditsPage() {
   if (user.role === 'staff') {
     return (
       <AppShell>
-        <div className="bg-[#344861] rounded-xl p-6 text-sm text-slate-200">
-          Access Restricted: Staff accounts do not have access to audit scheduling or count sheets.
+        <div className="bg-[#344861] rounded-xl p-6 border border-[#455D7A] text-sm text-slate-200">
+          {t.audits.restricted}
         </div>
       </AppShell>
     );
@@ -73,11 +73,8 @@ export default function AuditsPage() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white">Monthly & Quarterly Inventory Audits</h1>
-            <p className="text-xs text-slate-300 mt-0.5">
-              Independent physical counts, variance reconciliation, and &gt;2% / missing durable
-              asset escalation.
-            </p>
+            <h1 className="text-2xl font-bold text-white">{t.audits.title}</h1>
+            <p className="text-xs text-slate-300 mt-0.5">{t.audits.subtitle}</p>
           </div>
           {isOfficer && (
             <button
@@ -86,7 +83,7 @@ export default function AuditsPage() {
               className="touch-target inline-flex items-center gap-2 rounded-lg bg-[#48F5C4] text-[#101828] font-semibold text-xs px-4 py-2.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Conduct Physical Audit</span>
+              <span>{t.audits.conductBtn}</span>
             </button>
           )}
         </div>
@@ -95,7 +92,7 @@ export default function AuditsPage() {
           <div className="rounded-xl bg-red-950/60 border border-red-400/60 p-4 space-y-1.5">
             <div className="flex items-center gap-2 text-red-200 text-sm font-semibold">
               <AlertTriangle className="w-4 h-4 text-red-400" />
-              <span>Automatic Escalation Triggered to Programs Manager</span>
+              <span>{t.audits.escalationTitle}</span>
             </div>
             <ul className="list-disc list-inside text-xs text-red-100 space-y-0.5">
               {escalationBanner.map((msg, i) => (
@@ -110,36 +107,38 @@ export default function AuditsPage() {
             onSubmit={handleSubmitAudit}
             className="bg-[#344861] rounded-2xl p-6 border border-[#48F5C4]/40 space-y-4"
           >
-            <h2 className="text-base font-bold text-white">Physical Reconciliation Sheet</h2>
+            <h2 className="text-base font-bold text-white">{t.audits.sheetTitle}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs text-slate-200 mb-1">Audit Period</label>
+                <label className="block text-xs text-slate-200 mb-1">{t.audits.period}</label>
                 <input
                   required
                   value={auditPeriod}
                   onChange={(e) => setAuditPeriod(e.target.value)}
-                  placeholder="2027-01 or 2027-Q1"
-                  className="touch-target w-full rounded-lg bg-[#101828] border border-slate-600 px-3 py-2 text-sm text-white"
+                  placeholder="2027-01"
+                  className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-200 mb-1">Frequency</label>
+                <label className="block text-xs text-slate-200 mb-1">{t.audits.frequency}</label>
                 <select
                   value={frequency}
                   onChange={(e) => setFrequency(e.target.value as AuditFrequency)}
-                  className="touch-target w-full rounded-lg bg-[#101828] border border-slate-600 px-3 py-2 text-sm text-white"
+                  className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
                 >
-                  <option value="monthly">Monthly (Last Friday)</option>
-                  <option value="quarterly">Quarterly</option>
+                  <option value="monthly">{t.audits.monthly}</option>
+                  <option value="quarterly">{t.audits.quarterly}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-slate-200 mb-1">Summary Notes</label>
+                <label className="block text-xs text-slate-200 mb-1">
+                  {t.audits.summaryNotes}
+                </label>
                 <input
                   value={summaryNotes}
                   onChange={(e) => setSummaryNotes(e.target.value)}
-                  placeholder="Variance findings..."
-                  className="touch-target w-full rounded-lg bg-[#101828] border border-slate-600 px-3 py-2 text-sm text-white"
+                  placeholder={t.audits.summaryPlaceholder}
+                  className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
                 />
               </div>
             </div>
@@ -159,11 +158,12 @@ export default function AuditsPage() {
                     <div>
                       <p className="text-sm font-medium text-white">{item.name}</p>
                       <p className="text-xs text-slate-400">
-                        System Qty: {item.quantity_total} · Location: {item.storage_location}
+                        {t.audits.systemQty}: {item.quantity_total} · {t.audits.location}:{' '}
+                        {item.storage_location}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <label className="text-xs text-slate-300">Physical:</label>
+                      <label className="text-xs text-slate-300">{t.audits.physical}:</label>
                       <input
                         type="number"
                         min={0}
@@ -174,7 +174,7 @@ export default function AuditsPage() {
                             [item.id]: { ...entry, qty: Number(e.target.value) },
                           }))
                         }
-                        className="touch-target w-24 rounded-lg bg-[#344861] border border-slate-600 px-2.5 py-1.5 text-sm text-white"
+                        className="touch-target w-24 rounded-lg bg-[#344861] border border-[#455D7A] px-2.5 py-1.5 text-sm text-white"
                       />
                       <span
                         className={`text-xs font-semibold w-16 text-right ${
@@ -195,13 +195,13 @@ export default function AuditsPage() {
                 onClick={() => setShowAuditForm(false)}
                 className="touch-target px-4 py-2 rounded-lg bg-[#101828] text-xs text-slate-300 cursor-pointer"
               >
-                Cancel
+                {t.cancel}
               </button>
               <button
                 type="submit"
                 className="touch-target px-4 py-2 rounded-lg bg-[#48F5C4] text-[#101828] text-xs font-semibold cursor-pointer"
               >
-                Submit Audit Report
+                {t.audits.submitAudit}
               </button>
             </div>
           </form>
@@ -214,7 +214,7 @@ export default function AuditsPage() {
             return (
               <div
                 key={audit.id}
-                className="bg-[#344861] rounded-xl p-5 border border-slate-600/50 space-y-3"
+                className="bg-[#344861] rounded-xl p-5 border border-[#455D7A] space-y-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
@@ -224,12 +224,13 @@ export default function AuditsPage() {
                         {wh?.code ?? 'BR'}
                       </span>
                       <h3 className="text-base font-semibold text-white">
-                        {audit.audit_period} ({audit.frequency})
+                        {audit.audit_period} (
+                        {audit.frequency === 'monthly' ? t.audits.monthly : t.audits.quarterly})
                       </h3>
                     </div>
                     <p className="text-xs text-slate-300 mt-1">
-                      Audit Date: {audit.audit_date} ·{' '}
-                      {audit.signed_off_at ? 'Manager Signed Off' : 'Awaiting Manager Sign-off'}
+                      {t.audits.auditDate}: {audit.audit_date} ·{' '}
+                      {audit.signed_off_at ? t.audits.signedOff : t.audits.awaitingSignOff}
                     </p>
                   </div>
 
@@ -240,7 +241,7 @@ export default function AuditsPage() {
                       className="touch-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#48F5C4] text-[#101828] text-xs font-semibold cursor-pointer"
                     >
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Sign Off Audit</span>
+                      <span>{t.audits.signOffBtn}</span>
                     </button>
                   )}
                 </div>
@@ -259,13 +260,13 @@ export default function AuditsPage() {
                       >
                         <span>{inv?.name ?? 'Catalog Item'}</span>
                         <span>
-                          System: {ai.system_quantity} | Physical: {ai.physical_quantity} |{' '}
+                          {t.audits.system}: {ai.system_quantity} | {t.audits.physical}:{' '}
+                          {ai.physical_quantity} |{' '}
                           <strong
-                            className={
-                              ai.discrepancy === 0 ? 'text-[#48F5C4]' : 'text-red-300'
-                            }
+                            className={ai.discrepancy === 0 ? 'text-[#48F5C4]' : 'text-red-300'}
                           >
-                            Variance: {ai.discrepancy >= 0 ? `+${ai.discrepancy}` : ai.discrepancy}
+                            {t.audits.variance}:{' '}
+                            {ai.discrepancy >= 0 ? `+${ai.discrepancy}` : ai.discrepancy}
                           </strong>
                         </span>
                       </div>
