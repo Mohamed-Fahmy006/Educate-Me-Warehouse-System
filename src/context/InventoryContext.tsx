@@ -11,6 +11,7 @@ import {
   WAREHOUSES,
 } from '@/lib/demo-data';
 import { BASELINE_ACCOUNTS, hashPassword, type StoredAccount } from '@/lib/auth-store';
+import { TRANSLATIONS, type Lang } from '@/lib/i18n';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type {
   AuditFrequency,
@@ -28,6 +29,9 @@ import type {
 interface InventoryContextValue {
   user: UserProfile | null;
   isLoadingAuth: boolean;
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  t: (typeof TRANSLATIONS)[Lang];
   warehouses: Warehouse[];
   employees: UserProfile[];
   selectedWarehouseId: string; // 'ALL' for manager consolidated, or warehouse UUID
@@ -99,13 +103,28 @@ const InventoryContext = createContext<InventoryContextValue | null>(null);
 
 const ACCOUNTS_STORAGE_KEY = 'educate_me_accounts_v1';
 const SESSION_UID_KEY = 'educate_me_session_uid';
+const LANG_STORAGE_KEY = 'educate_me_lang';
 
 export function InventoryProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+  const [lang, setLangState] = useState<Lang>('en');
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('ALL');
   const [accounts, setAccounts] = useState<StoredAccount[]>(BASELINE_ACCOUNTS);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  }, [lang]);
+
+  const setLang = (next: Lang) => {
+    setLangState(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(LANG_STORAGE_KEY, next);
+    }
+  };
 
   const [items, setItems] = useState<InventoryItem[]>(INITIAL_ITEMS);
   const [loans, setLoans] = useState<LoanRequest[]>(INITIAL_LOANS);
@@ -683,6 +702,9 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         value={{
           user,
           isLoadingAuth,
+          lang,
+          setLang,
+          t: TRANSLATIONS[lang],
           warehouses: WAREHOUSES,
           employees: accounts.map((a) => a.profile),
           selectedWarehouseId: effectiveWarehouseId,

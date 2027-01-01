@@ -17,6 +17,7 @@ import { exportOperationalCsv, triggerPdfBriefPrint } from '@/lib/export-utils';
 export function OverviewDashboard() {
   const {
     user,
+    t,
     warehouses,
     selectedWarehouseId,
     setSelectedWarehouseId,
@@ -29,7 +30,7 @@ export function OverviewDashboard() {
 
   const branchLabel =
     selectedWarehouseId === 'ALL'
-      ? 'All Branches'
+      ? t.dashboard.allBranches
       : whMap.get(selectedWarehouseId)?.name ?? 'Branch';
 
   const metrics = useMemo(() => {
@@ -78,10 +79,10 @@ export function OverviewDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
           {user.role === 'manager'
-            ? 'Executive Overview'
+            ? t.dashboard.managerTitle
             : user.role === 'inventory_officer'
-            ? 'Branch Operations'
-            : 'My Inventory'}
+            ? t.dashboard.officerTitle
+            : t.dashboard.staffTitle}
         </h1>
 
         {(user.role === 'manager' || user.role === 'inventory_officer') && (
@@ -92,7 +93,7 @@ export function OverviewDashboard() {
               className="touch-target inline-flex items-center gap-2 rounded-lg bg-[#344861] hover:bg-[#3E5573] border border-[#455D7A] px-3.5 py-2 text-xs font-medium text-white transition-colors duration-150 cursor-pointer"
             >
               <Download className="w-4 h-4 text-[#48F5C4]" />
-              <span>Export CSV</span>
+              <span>{t.dashboard.exportCsv}</span>
             </button>
             <button
               type="button"
@@ -100,7 +101,7 @@ export function OverviewDashboard() {
               className="touch-target inline-flex items-center gap-2 rounded-lg bg-[#48F5C4] text-[#101828] px-3.5 py-2 text-xs font-semibold hover:opacity-90 transition-opacity duration-150 cursor-pointer"
             >
               <FileDown className="w-4 h-4" />
-              <span>PDF Brief</span>
+              <span>{t.dashboard.pdfBrief}</span>
             </button>
           </div>
         )}
@@ -122,7 +123,7 @@ export function OverviewDashboard() {
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            All Branches
+            {t.dashboard.allBranches}
           </button>
           {warehouses.map((wh) => (
             <button
@@ -144,7 +145,7 @@ export function OverviewDashboard() {
       {/* Compact 4-KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#344861] rounded-xl p-4 sm:p-5 border border-[#455D7A]">
-          <p className="text-xs font-medium text-slate-300">Pending Approvals</p>
+          <p className="text-xs font-medium text-slate-300">{t.dashboard.pendingApprovals}</p>
           <p className="text-2xl sm:text-3xl font-bold text-[#48F5C4] mt-1.5">
             {String(metrics.pendingApprovals).padStart(2, '0')}
           </p>
@@ -157,28 +158,28 @@ export function OverviewDashboard() {
               : 'bg-[#344861] border-[#455D7A]'
           }`}
         >
-          <p className="text-xs font-medium text-slate-200">Active / Overdue</p>
+          <p className="text-xs font-medium text-slate-200">{t.dashboard.activeOverdue}</p>
           <div className="flex items-baseline gap-2 mt-1.5">
             <p className="text-2xl sm:text-3xl font-bold text-white">
               {String(metrics.activeLoans.length).padStart(2, '0')}
             </p>
             {metrics.overdueLoans.length > 0 && (
               <span className="text-[11px] font-semibold text-red-200">
-                {metrics.overdueLoans.length} overdue
+                {metrics.overdueLoans.length} {t.dashboard.overdue}
               </span>
             )}
           </div>
         </div>
 
         <div className="bg-[#344861] rounded-xl p-4 sm:p-5 border border-[#455D7A]">
-          <p className="text-xs font-medium text-slate-300">Low Stock</p>
+          <p className="text-xs font-medium text-slate-300">{t.dashboard.lowStock}</p>
           <p className="text-2xl sm:text-3xl font-bold text-amber-300 mt-1.5">
             {String(metrics.lowStockItems.length).padStart(2, '0')}
           </p>
         </div>
 
         <div className="bg-[#344861] rounded-xl p-4 sm:p-5 border border-[#455D7A]">
-          <p className="text-xs font-medium text-slate-300">Audit Status</p>
+          <p className="text-xs font-medium text-slate-300">{t.dashboard.auditStatus}</p>
           <div className="flex items-center gap-2 mt-2">
             {metrics.hasEscalation ? (
               <ShieldAlert className="w-5 h-5 text-red-400" />
@@ -186,7 +187,7 @@ export function OverviewDashboard() {
               <CheckCircle2 className="w-5 h-5 text-[#48F5C4]" />
             )}
             <span className="text-base sm:text-lg font-bold text-white">
-              {metrics.hasEscalation ? 'Variance' : 'Compliant'}
+              {metrics.hasEscalation ? t.dashboard.variance : t.dashboard.compliant}
             </span>
           </div>
         </div>
@@ -194,12 +195,13 @@ export function OverviewDashboard() {
 
       {/* Primary Focal Widget (2/3) + Compact Stock Summary (1/3) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
-        {/* Primary Focal Widget: Exception & Action Queue */}
         <section className="lg:col-span-2 bg-[#344861] rounded-xl p-5 sm:p-6 border border-[#455D7A]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-[#48F5C4]" />
-              <h2 className="text-base font-semibold text-white">Priority Exceptions</h2>
+              <h2 className="text-base font-semibold text-white">
+                {t.dashboard.priorityExceptions}
+              </h2>
             </div>
             <span className="text-xs text-slate-300">{branchLabel}</span>
           </div>
@@ -215,19 +217,19 @@ export function OverviewDashboard() {
                 >
                   <div className="text-sm min-w-0">
                     <p className="font-medium text-white truncate">
-                      <span className="text-red-300 font-semibold">[{code}] Overdue:</span>{' '}
+                      <span className="text-red-300 font-semibold">[{code}] {t.dashboard.overdue}:</span>{' '}
                       {loan.items[0]?.quantity_issued ?? loan.items[0]?.quantity_requested}x{' '}
                       {firstItem?.name ?? 'Equipment'}
                     </p>
                     <p className="text-xs text-slate-400 mt-0.5 truncate">
-                      {loan.project_name} · {loan.borrower_name} · Due {loan.expected_return_date}
+                      {loan.project_name} · {loan.borrower_name} · {loan.expected_return_date}
                     </p>
                   </div>
                   <Link
                     href="/loans"
                     className="touch-target inline-flex items-center gap-1 text-xs font-semibold text-[#48F5C4] hover:underline shrink-0"
                   >
-                    <span>Review</span>
+                    <span>{t.dashboard.review}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -243,7 +245,7 @@ export function OverviewDashboard() {
                 >
                   <div className="text-sm min-w-0">
                     <p className="font-medium text-white truncate">
-                      <span className="text-amber-300 font-semibold">[{code}] Quarantine:</span>{' '}
+                      <span className="text-amber-300 font-semibold">[{code}] {t.dashboard.condDamaged}:</span>{' '}
                       {item.name}
                     </p>
                     <p className="text-xs text-slate-400 mt-0.5 truncate">
@@ -254,7 +256,7 @@ export function OverviewDashboard() {
                     href="/catalog"
                     className="touch-target inline-flex items-center gap-1 text-xs font-semibold text-[#48F5C4] hover:underline shrink-0"
                   >
-                    <span>View</span>
+                    <span>{t.dashboard.view}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -270,18 +272,18 @@ export function OverviewDashboard() {
                 >
                   <div className="text-sm min-w-0">
                     <p className="font-medium text-white truncate">
-                      <span className="text-[#48F5C4] font-semibold">[{code}] Low Stock:</span>{' '}
+                      <span className="text-[#48F5C4] font-semibold">[{code}] {t.dashboard.lowStock}:</span>{' '}
                       {item.name}
                     </p>
                     <p className="text-xs text-slate-400 mt-0.5">
-                      {item.quantity_available} left (Threshold: {item.min_threshold})
+                      {item.quantity_available} / {item.min_threshold}
                     </p>
                   </div>
                   <Link
                     href="/catalog"
                     className="touch-target inline-flex items-center gap-1 text-xs font-semibold text-[#48F5C4] hover:underline shrink-0"
                   >
-                    <span>Catalog</span>
+                    <span>{t.dashboard.catalog}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -292,7 +294,7 @@ export function OverviewDashboard() {
               metrics.damagedItems.length === 0 &&
               metrics.lowStockItems.length === 0 && (
                 <div className="rounded-lg bg-[#101828] px-4 py-8 text-center text-sm text-slate-300">
-                  No active exceptions in {branchLabel}.
+                  {t.dashboard.noExceptions} {branchLabel}.
                 </div>
               )}
           </div>
@@ -302,13 +304,13 @@ export function OverviewDashboard() {
         <section className="bg-[#344861] rounded-xl p-5 sm:p-6 border border-[#455D7A] space-y-5">
           <div className="flex items-center gap-2">
             <Package className="w-5 h-5 text-[#48F5C4]" />
-            <h2 className="text-base font-semibold text-white">Stock Health</h2>
+            <h2 className="text-base font-semibold text-white">{t.dashboard.stockHealth}</h2>
           </div>
 
           <div className="space-y-3">
             <div>
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-200">Consumables</span>
+                <span className="text-slate-200">{t.dashboard.consumables}</span>
                 <span className="text-[#48F5C4] font-semibold">{metrics.pctConsumable}%</span>
               </div>
               <div className="h-2 rounded-full bg-[#101828] overflow-hidden">
@@ -321,7 +323,7 @@ export function OverviewDashboard() {
 
             <div>
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-200">Durable Assets</span>
+                <span className="text-slate-200">{t.dashboard.durableAssets}</span>
                 <span className="text-sky-300 font-semibold">{metrics.pctDurable}%</span>
               </div>
               <div className="h-2 rounded-full bg-[#101828] overflow-hidden">
@@ -335,10 +337,10 @@ export function OverviewDashboard() {
 
           <div className="pt-4 border-t border-[#455D7A] space-y-2.5">
             {[
-              { label: 'New', count: metrics.condCounts.new, color: 'bg-[#48F5C4]' },
-              { label: 'Used Good', count: metrics.condCounts.used_good, color: 'bg-sky-400' },
-              { label: 'Used Fair', count: metrics.condCounts.used_fair, color: 'bg-amber-400' },
-              { label: 'Damaged', count: metrics.condCounts.damaged, color: 'bg-red-400' },
+              { label: t.dashboard.condNew, count: metrics.condCounts.new, color: 'bg-[#48F5C4]' },
+              { label: t.dashboard.condUsedGood, count: metrics.condCounts.used_good, color: 'bg-sky-400' },
+              { label: t.dashboard.condUsedFair, count: metrics.condCounts.used_fair, color: 'bg-amber-400' },
+              { label: t.dashboard.condDamaged, count: metrics.condCounts.damaged, color: 'bg-red-400' },
             ].map((row) => {
               const pct = Math.round((row.count / metrics.totalItemsCount) * 100);
               return (

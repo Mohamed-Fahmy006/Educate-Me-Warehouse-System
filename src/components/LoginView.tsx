@@ -6,8 +6,15 @@ import { loginSchema, setEmployeePasswordSchema } from '@/lib/validation/schemas
 import { useInventory } from '@/context/InventoryContext';
 
 export function LoginView() {
-  const { loginWithSupabase, lookupPendingEmployee, setEmployeePassword, warehouses } =
-    useInventory();
+  const {
+    loginWithSupabase,
+    lookupPendingEmployee,
+    setEmployeePassword,
+    warehouses,
+    lang,
+    setLang,
+    t,
+  } = useInventory();
 
   const [mode, setMode] = useState<'signin' | 'setup'>('signin');
   const [email, setEmail] = useState('');
@@ -17,10 +24,11 @@ export function LoginView() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const pendingProfile = mode === 'setup' && email.includes('@') ? lookupPendingEmployee(email) : null;
+  const pendingProfile =
+    mode === 'setup' && email.includes('@') ? lookupPendingEmployee(email) : null;
   const pendingBranch = pendingProfile?.warehouse_id
     ? warehouses.find((w) => w.id === pendingProfile.warehouse_id)?.name
-    : 'All Branches';
+    : t.dashboard.allBranches;
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,6 +69,30 @@ export function LoginView() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#101828] px-4 py-8">
       <div className="w-full max-w-sm bg-[#344861] rounded-xl p-6 sm:p-7 border border-[#455D7A]">
+        {/* AR / EN Toggle */}
+        <div className="flex justify-end mb-3">
+          <div className="inline-flex rounded-lg bg-[#101828] p-0.5 border border-[#455D7A]">
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                lang === 'en' ? 'bg-[#48F5C4] text-[#101828]' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('ar')}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                lang === 'ar' ? 'bg-[#48F5C4] text-[#101828]' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              AR
+            </button>
+          </div>
+        </div>
+
         {/* Official Organization Logo */}
         <div className="flex flex-col items-center mb-6">
           <div className="bg-white rounded-lg px-4 py-2.5 w-full flex items-center justify-center">
@@ -72,7 +104,7 @@ export function LoginView() {
             />
           </div>
           <h1 className="text-sm font-semibold text-white mt-4 tracking-tight">
-            {mode === 'signin' ? 'Programs Inventory System' : 'Set Employee Password'}
+            {mode === 'signin' ? t.appTitle : t.setEmployeePassword}
           </h1>
         </div>
 
@@ -83,13 +115,14 @@ export function LoginView() {
         >
           <div>
             <label htmlFor="login-email" className="block text-xs font-medium text-slate-200 mb-1.5">
-              Institutional Email
+              {t.institutionalEmail}
             </label>
             <input
               id="login-email"
               name="educate_me_email"
               type="email"
               autoComplete="off"
+              dir="ltr"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
@@ -104,8 +137,8 @@ export function LoginView() {
           {mode === 'setup' && pendingProfile && !pendingProfile.password_set && (
             <div className="rounded-lg bg-[#101828] border border-[#48F5C4]/50 px-3.5 py-2.5 text-xs text-slate-200 space-y-0.5">
               <p className="font-semibold text-[#48F5C4]">{pendingProfile.full_name}</p>
-              <p className="text-slate-300 capitalize">
-                Role: {pendingProfile.role.replace('_', ' ')} · {pendingBranch}
+              <p className="text-slate-300">
+                {t.roles[pendingProfile.role]} · {pendingBranch}
               </p>
             </div>
           )}
@@ -115,7 +148,7 @@ export function LoginView() {
               htmlFor="login-password"
               className="block text-xs font-medium text-slate-200 mb-1.5"
             >
-              {mode === 'signin' ? 'Password' : 'Create Password (min 8 chars)'}
+              {mode === 'signin' ? t.password : t.createPassword}
             </label>
             <div className="relative">
               <input
@@ -123,12 +156,13 @@ export function LoginView() {
                 name="educate_me_password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
+                dir="ltr"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="Enter password"
+                placeholder="••••••••"
                 className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3.5 py-2.5 pr-11 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#48F5C4] transition-colors duration-150"
                 required
               />
@@ -149,19 +183,20 @@ export function LoginView() {
                 htmlFor="confirm-password"
                 className="block text-xs font-medium text-slate-200 mb-1.5"
               >
-                Confirm Password
+                {t.confirmPassword}
               </label>
               <input
                 id="confirm-password"
                 name="educate_me_confirm_password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
+                dir="ltr"
                 value={confirmPassword}
                 onChange={(e) => {
                   setConfirmPassword(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="Confirm password"
+                placeholder="••••••••"
                 className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#48F5C4] transition-colors duration-150"
                 required
               />
@@ -185,10 +220,10 @@ export function LoginView() {
             {mode === 'signin' ? <Lock className="w-4 h-4" /> : <KeyRound className="w-4 h-4" />}
             <span>
               {submitting
-                ? 'Please wait...'
+                ? t.signingIn
                 : mode === 'signin'
-                ? 'Sign In'
-                : 'Save Password & Sign In'}
+                ? t.signIn
+                : t.saveAndSignIn}
             </span>
           </button>
         </form>
@@ -204,9 +239,7 @@ export function LoginView() {
             }}
             className="text-xs font-medium text-[#48F5C4] hover:underline cursor-pointer"
           >
-            {mode === 'signin'
-              ? 'First-time employee? Set your password'
-              : 'Back to Sign In'}
+            {mode === 'signin' ? t.firstTimeEmployee : t.backToSignIn}
           </button>
         </div>
       </div>
