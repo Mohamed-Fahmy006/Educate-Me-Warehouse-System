@@ -24,14 +24,56 @@ export const loginSchema = z.object({
         message: 'Invalid account domain. Use your @educateme.org or @educateme.com email.',
       }
     ),
-  password: z
-    .string()
-    .min(10, 'Password must be at least 10 characters')
-    .regex(/[A-Z]/, 'Password must include an uppercase letter')
-    .regex(/[a-z]/, 'Password must include a lowercase letter')
-    .regex(/[0-9]/, 'Password must include a number')
-    .regex(/[^A-Za-z0-9]/, 'Password must include a special character'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
 });
+
+export const registerEmployeeSchema = z
+  .object({
+    full_name: z.string().trim().min(2, 'Full name is required').max(120),
+    email: z
+      .string()
+      .trim()
+      .email('Enter a valid institutional email address')
+      .refine(
+        (val) => {
+          const domain = val.split('@')[1]?.toLowerCase() ?? '';
+          return ALLOWED_EMAIL_DOMAINS.includes(domain);
+        },
+        {
+          message: 'Employee email must use @educateme.org or @educateme.com.',
+        }
+      ),
+    role: z.enum(['manager', 'inventory_officer', 'staff']),
+    warehouse_id: z.string().nullable(),
+    department: z.string().trim().min(2).max(80).default('Programs'),
+  })
+  .refine((data) => data.role === 'manager' || Boolean(data.warehouse_id), {
+    message: 'Branch assignment is required for Warehouse Officers and Staff.',
+    path: ['warehouse_id'],
+  });
+
+export const setEmployeePasswordSchema = z
+  .object({
+    email: z
+      .string()
+      .trim()
+      .email('Enter your registered institutional email')
+      .refine(
+        (val) => {
+          const domain = val.split('@')[1]?.toLowerCase() ?? '';
+          return ALLOWED_EMAIL_DOMAINS.includes(domain);
+        },
+        {
+          message: 'Email must use @educateme.org or @educateme.com.',
+        }
+      ),
+    password: z.string().min(8, 'Password must be at least 8 characters'),
+    confirmPassword: z.string().min(8, 'Please confirm your password'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match.',
+    path: ['confirmPassword'],
+  });
 
 export const itemFormSchema = z
   .object({

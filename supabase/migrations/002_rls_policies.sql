@@ -47,6 +47,12 @@ CREATE POLICY users_select_scoped ON public.users
     OR (public.current_user_role() = 'inventory_officer' AND warehouse_id = public.current_warehouse_id())
   );
 
+DROP POLICY IF EXISTS users_manage_by_manager ON public.users;
+CREATE POLICY users_manage_by_manager ON public.users
+  FOR ALL TO authenticated
+  USING (public.current_user_role() = 'manager')
+  WITH CHECK (public.current_user_role() = 'manager');
+
 -- ============================================================================
 -- ITEMS POLICIES
 -- ============================================================================

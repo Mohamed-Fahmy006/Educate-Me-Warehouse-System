@@ -10,6 +10,7 @@ import {
   INITIAL_LOANS,
   WAREHOUSES,
 } from '@/lib/demo-data';
+import { BASELINE_ACCOUNTS, hashPassword, type StoredAccount } from '@/lib/auth-store';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type {
   AuditFrequency,
@@ -20,6 +21,7 @@ import type {
   ItemCondition,
   LoanRequest,
   UserProfile,
+  UserRole,
   Warehouse,
 } from '@/types/database';
 
@@ -27,6 +29,7 @@ interface InventoryContextValue {
   user: UserProfile | null;
   isLoadingAuth: boolean;
   warehouses: Warehouse[];
+  employees: UserProfile[];
   selectedWarehouseId: string; // 'ALL' for manager consolidated, or warehouse UUID
   setSelectedWarehouseId: (id: string) => void;
   items: InventoryItem[];
@@ -35,6 +38,19 @@ interface InventoryContextValue {
   guidelines: FacilityGuideline[];
   auditLogs: AuditLog[];
   loginWithSupabase: (email: string, password: string) => Promise<{ error: string | null }>;
+  registerEmployee: (input: {
+    full_name: string;
+    email: string;
+    role: UserRole;
+    warehouse_id: string | null;
+    department: string;
+  }) => { ok: boolean; error?: string };
+  updateEmployee: (
+    id: string,
+    patch: Partial<Pick<UserProfile, 'role' | 'warehouse_id' | 'is_active'>>
+  ) => void;
+  lookupPendingEmployee: (email: string) => UserProfile | null;
+  setEmployeePassword: (email: string, password: string) => Promise<{ error: string | null }>;
   logout: () => Promise<void>;
   // Officer catalog actions
   createItem: (item: Omit<InventoryItem, 'id' | 'created_at' | 'updated_at' | 'is_archived'>) => void;
@@ -81,11 +97,15 @@ interface InventoryContextValue {
 
 const InventoryContext = createContext<InventoryContextValue | null>(null);
 
+const ACCOUNTS_STORAGE_KEY = 'educate_me_accounts_v1';
+const SESSION_UID_KEY = 'educate_me_session_uid';
+
 export function InventoryProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('ALL');
+  const [accounts, setAccounts] = useState<StoredAccount[]>(BASELINE_ACCOUNTS);
 
   const [items, setItems] = useState<InventoryItem[]>(INITIAL_ITEMS);
   const [loans, setLoans] = useState<LoanRequest[]>(INITIAL_LOANS);
@@ -119,6 +139,30 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         } catch {
           // Fall back to unauthenticated state
         }
+      } else if (typeof window !== 'undefined') {
+        let currentAccounts = BASELINE_ACCOUNTS;
+        try {
+          const rawAccounts = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
+          if (rawAccounts) {
+            const parsed = JSON.parse(rawAccounts) as StoredAccount[];
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              currentAccounts = parsed;
+              if (mounted) setAccounts(parsed);
+            }
+          }
+        } catch {
+          // Keep baseline accounts
+        }
+        const savedUid = sessionStorage.getItem(SESSION_UID_KEY);
+        if (savedUid && mounted) {
+          const found = currentAccounts.find((a) => a.profile.id === savedUid && a.profile.is_active);
+          if (found) {
+            setUser(found.profile);
+            setSelectedWarehouseId(
+              found.profile.role === 'manager' ? 'ALL' : (found.profile.warehouse_id ?? 'ALL')
+            );
+          }
+        }
       }
       if (mounted) setIsLoadingAuth(false);
     }
@@ -144,12 +188,40 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     setAuditLogs((prev) => [entry, ...prev]);
   };
 
+  const persistAccounts = (next: StoredAccount[]) => {
+    setAccounts(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(next));
+    }
+  };
+
   const loginWithSupabase = async (email: string, password: string): Promise<{ error: string | null }> => {
     if (!supabaseEnabled) {
-      return {
-        error:
-          'Authentication service is not configured. Connect Supabase environment variables in .env.local.',
-      };
+      const normalized = email.trim().toLowerCase();
+      const found = accounts.find((a) => a.profile.email.toLowerCase() === normalized);
+      if (!found) {
+        return { error: 'Account not found. Ask your Manager to register your email.' };
+      }
+      if (!found.profile.is_active) {
+        return { error: 'This account has been deactivated by your Manager.' };
+      }
+      if (!found.passwordHash) {
+        return {
+          error: 'Password not set yet. Use "First-time employee? Set your password" below.',
+        };
+      }
+      const enteredHash = await hashPassword(password);
+      if (enteredHash !== found.passwordHash) {
+        return { error: 'Invalid email or password.' };
+      }
+      setUser(found.profile);
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem(SESSION_UID_KEY, found.profile.id);
+      }
+      setSelectedWarehouseId(
+        found.profile.role === 'manager' ? 'ALL' : (found.profile.warehouse_id ?? 'ALL')
+      );
+      return { error: null };
     }
     const supabase = createClient();
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -169,10 +241,102 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     return { error: null };
   };
 
+  const registerEmployee: InventoryContextValue['registerEmployee'] = (input) => {
+    if (!user || user.role !== 'manager') {
+      return { ok: false, error: 'Only the Programs Manager can register employees.' };
+    }
+    const normalized = input.email.trim().toLowerCase();
+    if (accounts.some((a) => a.profile.email.toLowerCase() === normalized)) {
+      return { ok: false, error: 'An employee with this email is already registered.' };
+    }
+    const newProfile: UserProfile = {
+      id: crypto.randomUUID(),
+      full_name: input.full_name.trim(),
+      email: input.email.trim(),
+      role: input.role,
+      department: input.department.trim() || 'Programs',
+      warehouse_id: input.role === 'manager' ? null : input.warehouse_id,
+      is_active: true,
+      password_set: false,
+      created_at: new Date().toISOString(),
+    };
+    persistAccounts([{ profile: newProfile, passwordHash: null }, ...accounts]);
+    appendLog('EMPLOYEE_REGISTERED', 'users', newProfile.id, {
+      email: newProfile.email,
+      role: newProfile.role,
+      warehouse_id: newProfile.warehouse_id,
+    });
+    return { ok: true };
+  };
+
+  const updateEmployee: InventoryContextValue['updateEmployee'] = (id, patch) => {
+    if (!user || user.role !== 'manager') return;
+    const next = accounts.map((a) =>
+      a.profile.id === id
+        ? {
+            ...a,
+            profile: {
+              ...a.profile,
+              ...patch,
+              warehouse_id:
+                (patch.role ?? a.profile.role) === 'manager'
+                  ? null
+                  : (patch.warehouse_id ?? a.profile.warehouse_id),
+            },
+          }
+        : a
+    );
+    persistAccounts(next);
+    appendLog('EMPLOYEE_UPDATED', 'users', id, patch);
+  };
+
+  const lookupPendingEmployee = (email: string): UserProfile | null => {
+    const normalized = email.trim().toLowerCase();
+    const found = accounts.find((a) => a.profile.email.toLowerCase() === normalized);
+    if (!found || !found.profile.is_active) return null;
+    return found.profile;
+  };
+
+  const setEmployeePassword = async (
+    email: string,
+    password: string
+  ): Promise<{ error: string | null }> => {
+    const normalized = email.trim().toLowerCase();
+    const found = accounts.find((a) => a.profile.email.toLowerCase() === normalized);
+    if (!found) {
+      return { error: 'Email not found. Your Manager must register your email first.' };
+    }
+    if (!found.profile.is_active) {
+      return { error: 'This account is deactivated. Contact your Manager.' };
+    }
+    if (found.passwordHash) {
+      return { error: 'Password is already set for this account. Please sign in normally.' };
+    }
+    const newHash = await hashPassword(password);
+    const updatedProfile: UserProfile = { ...found.profile, password_set: true };
+    const next = accounts.map((a) =>
+      a.profile.id === found.profile.id
+        ? { profile: updatedProfile, passwordHash: newHash }
+        : a
+    );
+    persistAccounts(next);
+    setUser(updatedProfile);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(SESSION_UID_KEY, updatedProfile.id);
+    }
+    setSelectedWarehouseId(
+      updatedProfile.role === 'manager' ? 'ALL' : (updatedProfile.warehouse_id ?? 'ALL')
+    );
+    return { error: null };
+  };
+
   const logout = async () => {
     if (supabaseEnabled) {
       const supabase = createClient();
       await supabase.auth.signOut();
+    }
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem(SESSION_UID_KEY);
     }
     setUser(null);
   };
@@ -520,6 +684,7 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
           user,
           isLoadingAuth,
           warehouses: WAREHOUSES,
+          employees: accounts.map((a) => a.profile),
           selectedWarehouseId: effectiveWarehouseId,
           setSelectedWarehouseId,
           items: scopedItems,
@@ -528,6 +693,10 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
           guidelines: scopedGuidelines,
           auditLogs,
           loginWithSupabase,
+          registerEmployee,
+          updateEmployee,
+          lookupPendingEmployee,
+          setEmployeePassword,
           logout,
           createItem,
           updateItem,

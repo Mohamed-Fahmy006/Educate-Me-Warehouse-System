@@ -45,6 +45,7 @@ export interface UserProfile {
   department: string;
   warehouse_id: string | null;
   is_active: boolean;
+  password_set?: boolean;
   created_at: string;
 }
 

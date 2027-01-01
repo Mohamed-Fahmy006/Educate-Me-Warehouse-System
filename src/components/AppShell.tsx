@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   PackageCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { EducateMeMark } from '@/components/BrandMark';
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { href: '/audits', label: 'Audits', icon: ClipboardCheck, roles: ['manager', 'inventory_officer'] },
   { href: '/guidelines', label: 'SOPs', icon: FileText, roles: ['manager', 'inventory_officer', 'staff'] },
   { href: '/audit-logs', label: 'Logs', icon: History, roles: ['manager', 'inventory_officer'] },
+  { href: '/team', label: 'Team', icon: Users, roles: ['manager'] },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
