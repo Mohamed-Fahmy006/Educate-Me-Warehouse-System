@@ -104,6 +104,8 @@ const InventoryContext = createContext<InventoryContextValue | null>(null);
 const ACCOUNTS_STORAGE_KEY = 'educate_me_accounts_v1';
 const SESSION_UID_KEY = 'educate_me_session_uid';
 const LANG_STORAGE_KEY = 'educate_me_lang';
+const USER_PROFILE_COLUMNS =
+  'id, full_name, email, role, department, warehouse_id, is_active, created_at';
 
 export function InventoryProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
@@ -143,11 +145,20 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
           const supabase = createClient();
           const { data } = await supabase.auth.getUser();
           if (data.user && mounted) {
-            const { data: profile } = await supabase
+            const { data: profile, error: profileError } = await supabase
               .from('users')
-              .select('*')
+              .select(USER_PROFILE_COLUMNS)
               .eq('id', data.user.id)
-              .single();
+              .maybeSingle();
+            if (profileError) {
+              console.error('[Supabase public.users initAuth error]', {
+                code: profileError.code,
+                message: profileError.message,
+                details: profileError.details,
+                hint: profileError.hint,
+                userId: data.user.id,
+              });
+            }
             if (profile) {
               setUser(profile as UserProfile);
               if (profile.role !== 'manager' && profile.warehouse_id) {
@@ -248,11 +259,31 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     if (data.user) {
       const { data: profile, error: profileError } = await supabase
         .from('users')
-        .select('*')
+        .select(USER_PROFILE_COLUMNS)
         .eq('id', data.user.id)
-        .single();
-      if (profileError || !profile) {
-        return { error: 'User profile not found in public.users.' };
+        .maybeSingle();
+      if (profileError) {
+        console.error('[Supabase public.users login error]', {
+          code: profileError.code,
+          message: profileError.message,
+          details: profileError.details,
+          hint: profileError.hint,
+          userId: data.user.id,
+        });
+        return {
+          error: `Profile query failed (${profileError.code ?? 'UNKNOWN'}): ${profileError.message}${
+            profileError.hint ? ` — ${profileError.hint}` : ''
+          }`,
+        };
+      }
+      if (!profile) {
+        console.error('[Supabase public.users login error] No matching row returned', {
+          userId: data.user.id,
+          email: data.user.email,
+        });
+        return {
+          error: `No row returned in public.users for auth user id ${data.user.id}. Check RLS policies or row existence.`,
+        };
       }
       setUser(profile as UserProfile);
       setSelectedWarehouseId(profile.role === 'manager' ? 'ALL' : (profile.warehouse_id ?? 'ALL'));

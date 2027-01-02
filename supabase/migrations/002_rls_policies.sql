@@ -38,20 +38,35 @@ CREATE POLICY warehouses_select_authenticated ON public.warehouses
 -- ============================================================================
 -- USERS POLICIES
 -- ============================================================================
+DROP POLICY IF EXISTS users_select_own_profile ON public.users;
+CREATE POLICY users_select_own_profile ON public.users
+  FOR SELECT TO authenticated
+  USING (id = auth.uid());
+
 DROP POLICY IF EXISTS users_select_scoped ON public.users;
 CREATE POLICY users_select_scoped ON public.users
   FOR SELECT TO authenticated
   USING (
-    id = auth.uid()
-    OR public.current_user_role() = 'manager'
+    public.current_user_role() = 'manager'
     OR (public.current_user_role() = 'inventory_officer' AND warehouse_id = public.current_warehouse_id())
   );
 
 DROP POLICY IF EXISTS users_manage_by_manager ON public.users;
-CREATE POLICY users_manage_by_manager ON public.users
-  FOR ALL TO authenticated
+DROP POLICY IF EXISTS users_insert_by_manager ON public.users;
+CREATE POLICY users_insert_by_manager ON public.users
+  FOR INSERT TO authenticated
+  WITH CHECK (public.current_user_role() = 'manager');
+
+DROP POLICY IF EXISTS users_update_by_manager ON public.users;
+CREATE POLICY users_update_by_manager ON public.users
+  FOR UPDATE TO authenticated
   USING (public.current_user_role() = 'manager')
   WITH CHECK (public.current_user_role() = 'manager');
+
+DROP POLICY IF EXISTS users_delete_by_manager ON public.users;
+CREATE POLICY users_delete_by_manager ON public.users
+  FOR DELETE TO authenticated
+  USING (public.current_user_role() = 'manager');
 
 -- ============================================================================
 -- ITEMS POLICIES
