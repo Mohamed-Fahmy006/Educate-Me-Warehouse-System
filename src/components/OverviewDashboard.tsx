@@ -3,13 +3,16 @@
 import React, { useMemo } from 'react';
 import Link from 'next/link';
 import {
+  AlertCircle,
   AlertTriangle,
   ArrowRight,
-  CheckCircle2,
+  Clock,
   Download,
   FileDown,
   Package,
+  PackageCheck,
   ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
 import { useInventory } from '@/context/InventoryContext';
 import { exportOperationalCsv, triggerPdfBriefPrint } from '@/lib/export-utils';
@@ -70,6 +73,8 @@ export function OverviewDashboard() {
       hasEscalation,
     };
   }, [items, loans, audits]);
+
+  const formatNumber = (value: number) => new Intl.NumberFormat('en-US').format(value);
 
   if (!user) return null;
 
@@ -142,53 +147,64 @@ export function OverviewDashboard() {
         </div>
       )}
 
-      {/* Compact 4-KPI Strip */}
+      {/* Icon-Led Big-Number KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#344861] rounded-xl p-4 sm:p-5 border border-[#455D7A]">
-          <p className="text-xs font-medium text-slate-300">{t.dashboard.pendingApprovals}</p>
-          <p className="text-2xl sm:text-3xl font-bold text-[#48F5C4] mt-1.5">
-            {String(metrics.pendingApprovals).padStart(2, '0')}
-          </p>
-        </div>
-
-        <div
-          className={`rounded-xl p-4 sm:p-5 border ${
-            metrics.overdueLoans.length > 0
-              ? 'bg-red-950/60 border-red-500/60'
-              : 'bg-[#344861] border-[#455D7A]'
-          }`}
-        >
-          <p className="text-xs font-medium text-slate-200">{t.dashboard.activeOverdue}</p>
-          <div className="flex items-baseline gap-2 mt-1.5">
-            <p className="text-2xl sm:text-3xl font-bold text-white">
-              {String(metrics.activeLoans.length).padStart(2, '0')}
+        <div className="bg-[#344861] rounded-xl p-5 sm:p-6 border border-[#455D7A] flex flex-col items-start text-start gap-3">
+          <Clock className="w-7 h-7 text-[#48F5C4]" strokeWidth={1.5} aria-hidden="true" />
+          <div>
+            <p className="text-3xl sm:text-4xl font-bold tabular-nums tracking-tight text-[#48F5C4]">
+              {formatNumber(metrics.pendingApprovals)}
             </p>
-            {metrics.overdueLoans.length > 0 && (
-              <span className="text-[11px] font-semibold text-red-200">
-                {metrics.overdueLoans.length} {t.dashboard.overdue}
-              </span>
-            )}
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mt-1.5">
+              {t.dashboard.pendingApprovals}
+            </p>
           </div>
         </div>
 
-        <div className="bg-[#344861] rounded-xl p-4 sm:p-5 border border-[#455D7A]">
-          <p className="text-xs font-medium text-slate-300">{t.dashboard.lowStock}</p>
-          <p className="text-2xl sm:text-3xl font-bold text-amber-300 mt-1.5">
-            {String(metrics.lowStockItems.length).padStart(2, '0')}
-          </p>
+        <div className="bg-[#344861] rounded-xl p-5 sm:p-6 border border-[#455D7A] flex flex-col items-start text-start gap-3">
+          <PackageCheck className="w-7 h-7 text-[#48F5C4]" strokeWidth={1.5} aria-hidden="true" />
+          <div>
+            <div className="flex items-baseline gap-2.5 flex-wrap">
+              <p className="text-3xl sm:text-4xl font-bold tabular-nums tracking-tight text-[#48F5C4]">
+                {formatNumber(metrics.activeLoans.length)}
+              </p>
+              {metrics.overdueLoans.length > 0 && (
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#48F5C4] bg-[#101828] px-2 py-0.5 rounded-md border border-[#455D7A] tabular-nums">
+                  {formatNumber(metrics.overdueLoans.length)} {t.dashboard.overdue}
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mt-1.5">
+              {t.dashboard.activeOverdue}
+            </p>
+          </div>
         </div>
 
-        <div className="bg-[#344861] rounded-xl p-4 sm:p-5 border border-[#455D7A]">
-          <p className="text-xs font-medium text-slate-300">{t.dashboard.auditStatus}</p>
-          <div className="flex items-center gap-2 mt-2">
-            {metrics.hasEscalation ? (
-              <ShieldAlert className="w-5 h-5 text-red-400" />
-            ) : (
-              <CheckCircle2 className="w-5 h-5 text-[#48F5C4]" />
-            )}
-            <span className="text-base sm:text-lg font-bold text-white">
+        <div className="bg-[#344861] rounded-xl p-5 sm:p-6 border border-[#455D7A] flex flex-col items-start text-start gap-3">
+          <AlertCircle className="w-7 h-7 text-[#48F5C4]" strokeWidth={1.5} aria-hidden="true" />
+          <div>
+            <p className="text-3xl sm:text-4xl font-bold tabular-nums tracking-tight text-[#48F5C4]">
+              {formatNumber(metrics.lowStockItems.length)}
+            </p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mt-1.5">
+              {t.dashboard.lowStock}
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-[#344861] rounded-xl p-5 sm:p-6 border border-[#455D7A] flex flex-col items-start text-start gap-3">
+          {metrics.hasEscalation ? (
+            <ShieldAlert className="w-7 h-7 text-[#48F5C4]" strokeWidth={1.5} aria-hidden="true" />
+          ) : (
+            <ShieldCheck className="w-7 h-7 text-[#48F5C4]" strokeWidth={1.5} aria-hidden="true" />
+          )}
+          <div>
+            <p className="text-2xl sm:text-3xl font-bold tracking-tight text-[#48F5C4]">
               {metrics.hasEscalation ? t.dashboard.variance : t.dashboard.compliant}
-            </span>
+            </p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mt-1.5">
+              {t.dashboard.auditStatus}
+            </p>
           </div>
         </div>
       </div>
