@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Eye, EyeOff, KeyRound, Lock } from 'lucide-react';
+import { Boxes, Eye, EyeOff, KeyRound, Layers, Lock, ShieldCheck, Warehouse } from 'lucide-react';
+import { EducateMeMark } from '@/components/BrandMark';
 import { loginSchema, setEmployeePasswordSchema } from '@/lib/validation/schemas';
 import { useInventory } from '@/context/InventoryContext';
 
@@ -11,6 +12,8 @@ export function LoginView() {
     lookupPendingEmployee,
     setEmployeePassword,
     warehouses,
+    items,
+    guidelines,
     lang,
     setLang,
     t,
@@ -66,32 +69,37 @@ export function LoginView() {
     }
   };
 
+  const totalUnitsManaged = items.reduce((sum, item) => sum + item.quantity_total, 0);
+  const formatNumber = (value: number) => new Intl.NumberFormat('en-US').format(value);
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#101828] px-4 py-8">
-      <div className="w-full max-w-sm bg-[#344861] rounded-xl p-6 sm:p-7 border border-[#455D7A]">
-        {/* AR / EN Toggle */}
-        <div className="flex justify-end mb-3">
-          <div className="inline-flex rounded-lg bg-[#101828] p-0.5 border border-[#455D7A]">
-            <button
-              type="button"
-              onClick={() => setLang('en')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                lang === 'en' ? 'bg-[#48F5C4] text-[#101828]' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang('ar')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                lang === 'ar' ? 'bg-[#48F5C4] text-[#101828]' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              AR
-            </button>
+      <div className="w-full max-w-3xl grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        {/* Left: Compact Sign-In Card */}
+        <div className="md:col-span-6 w-full max-w-sm mx-auto bg-[#344861] rounded-xl p-6 sm:p-7 border border-[#455D7A]">
+          {/* AR / EN Toggle */}
+          <div className="flex justify-end mb-3">
+            <div className="inline-flex rounded-lg bg-[#101828] p-0.5 border border-[#455D7A]">
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`touch-target px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  lang === 'en' ? 'bg-[#48F5C4] text-[#101828]' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('ar')}
+                className={`touch-target px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  lang === 'ar' ? 'bg-[#48F5C4] text-[#101828]' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                AR
+              </button>
+            </div>
           </div>
-        </div>
 
         {/* Official Organization Logo */}
         <div className="flex flex-col items-center mb-6">
@@ -237,11 +245,54 @@ export function LoginView() {
               setPassword('');
               setConfirmPassword('');
             }}
-            className="text-xs font-medium text-[#48F5C4] hover:underline cursor-pointer"
+            className="touch-target inline-flex items-center justify-center text-xs font-medium text-[#48F5C4] hover:underline cursor-pointer"
           >
             {mode === 'signin' ? t.firstTimeEmployee : t.backToSignIn}
           </button>
         </div>
+        </div>
+
+        {/* Right: Educate Me 'Our Reach & Impact' Showcase */}
+        <section
+          aria-label={t.reach.title}
+          className="md:col-span-6 w-full bg-[#344861] rounded-xl p-6 sm:p-7 border border-[#455D7A] space-y-6"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-lg bg-[#101828] border border-[#455D7A] flex items-center justify-center shrink-0">
+              <EducateMeMark className="w-7 h-7" />
+            </div>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-white">
+              {t.reach.title}
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            {[
+              { icon: Warehouse, value: warehouses.length, label: t.reach.warehouses },
+              { icon: Boxes, value: totalUnitsManaged, label: t.reach.unitsTracked },
+              { icon: Layers, value: 4, label: t.reach.storageZones },
+              { icon: ShieldCheck, value: guidelines.length, label: t.reach.sopsActive },
+            ].map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div
+                  key={stat.label}
+                  className="bg-[#101828] rounded-xl p-4 border border-[#455D7A] flex flex-col items-start text-start gap-2.5"
+                >
+                  <Icon className="w-6 h-6 text-[#48F5C4]" strokeWidth={1.5} aria-hidden="true" />
+                  <div>
+                    <p className="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-[#48F5C4]">
+                      {formatNumber(stat.value)}
+                    </p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mt-1">
+                      {stat.label}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       </div>
     </div>
   );

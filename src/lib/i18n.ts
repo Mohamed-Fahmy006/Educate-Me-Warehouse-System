@@ -15,6 +15,13 @@ export const TRANSLATIONS = {
     backToSignIn: 'Back to Sign In',
     signOut: 'Sign Out',
     cancel: 'Cancel',
+    reach: {
+      title: 'Our Reach & Impact',
+      warehouses: 'Regional Warehouses',
+      unitsTracked: 'Units Managed',
+      storageZones: 'Storage Zones',
+      sopsActive: 'Active SOPs',
+    },
     nav: {
       dashboard: 'Dashboard',
       catalog: 'Inventory Catalog',
@@ -263,6 +270,13 @@ export const TRANSLATIONS = {
     backToSignIn: 'العودة لتسجيل الدخول',
     signOut: 'تسجيل الخروج',
     cancel: 'إلغاء',
+    reach: {
+      title: 'نطاق العمل والأثر',
+      warehouses: 'المخازن الإقليمية',
+      unitsTracked: 'وحدة مخزنية مدارة',
+      storageZones: 'مناطق تخزين معتمدة',
+      sopsActive: 'سياسة تشغيل وسلامة',
+    },
     nav: {
       dashboard: 'لوحة التحكم',
       catalog: 'كتالوج المخزون',
