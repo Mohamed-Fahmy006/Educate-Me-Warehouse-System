@@ -5,12 +5,14 @@ import {
   AlertTriangle,
   Check,
   ClipboardCheck,
+  PackageCheck,
   Plus,
   RotateCcw,
   Trash2,
   X,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { BranchPill } from '@/components/BranchPill';
 import { LoginView } from '@/components/LoginView';
 import { useInventory } from '@/context/InventoryContext';
 import {
@@ -18,7 +20,72 @@ import {
   loanRequestSchema,
   returnInspectionSchema,
 } from '@/lib/validation/schemas';
-import type { ItemCondition, LoanRequest } from '@/types/database';
+import type { ItemCondition, LoanRequest, LoanStatus } from '@/types/database';
+
+function LoanStepper({
+  status,
+  labels,
+}: {
+  status: LoanStatus;
+  labels: {
+    submitted: string;
+    approved: string;
+    issued: string;
+    returned: string;
+    overdue: string;
+    rejected: string;
+  };
+}) {
+  if (status === 'rejected') {
+    return (
+      <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-950/60 border border-rose-500/30 px-2.5 py-1 text-[11px] font-semibold text-rose-300">
+        <X className="w-3 h-3" />
+        <span>{labels.rejected}</span>
+      </div>
+    );
+  }
+
+  const activeIdx =
+    status === 'pending' ? 0 : status === 'approved' ? 2 : status === 'overdue' ? 2 : 3;
+
+  const steps = [
+    { key: 'submitted', label: labels.submitted },
+    { key: 'approved', label: labels.approved },
+    { key: 'issued', label: labels.issued },
+    { key: 'final', label: status === 'overdue' ? labels.overdue : labels.returned },
+  ];
+
+  return (
+    <div className="flex items-center gap-1.5 flex-wrap" aria-label="Loan status">
+      {steps.map((step, idx) => {
+        const isDone = idx <= activeIdx;
+        const isOverdueFinal = status === 'overdue' && idx === 3;
+        return (
+          <React.Fragment key={step.key}>
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide border ${
+                isOverdueFinal
+                  ? 'bg-rose-950/70 text-rose-300 border-rose-500/40'
+                  : isDone
+                  ? status === 'pending' && idx === 0
+                    ? 'bg-amber-950/60 text-amber-300 border-amber-500/30'
+                    : 'bg-[#101828]/90 text-[#48F5C4] border-[#48F5C4]/30'
+                  : 'bg-[#344861]/40 text-[#94A3B8] border-white/[0.06]'
+              }`}
+            >
+              {step.label}
+            </span>
+            {idx < steps.length - 1 && (
+              <span className="text-[#94A3B8] text-[10px]" aria-hidden="true">
+                →
+              </span>
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function LoansPage() {
   const {
@@ -162,17 +229,21 @@ export default function LoansPage() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white">{t.loans.title}</h1>
-            <p className="text-xs text-slate-300 mt-0.5">{t.loans.subtitle}</p>
+            <h1 className="text-2xl font-bold text-[#F1F5F9] tracking-tight">{t.loans.title}</h1>
+            <p className="text-xs text-[#94A3B8] mt-0.5">{t.loans.subtitle}</p>
           </div>
           {canRequest && (
             <button
               type="button"
               onClick={() => setShowRequestForm((v) => !v)}
-              className="touch-target inline-flex items-center gap-2 rounded-lg bg-[#48F5C4] text-[#101828] font-semibold text-xs px-4 py-2.5 hover:opacity-90 cursor-pointer"
+              title={showRequestForm ? t.loans.closeForm : t.loans.newRequest}
+              aria-label={showRequestForm ? t.loans.closeForm : t.loans.newRequest}
+              className="icon-action rounded-lg bg-[#48F5C4] text-[#101828] px-3.5 gap-2 font-semibold text-xs cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span>{showRequestForm ? t.loans.closeForm : t.loans.newRequest}</span>
+              {showRequestForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              <span className="hidden sm:inline">
+                {showRequestForm ? t.loans.closeForm : t.loans.newRequest}
+              </span>
             </button>
           )}
         </div>
@@ -181,31 +252,31 @@ export default function LoansPage() {
         {showRequestForm && canRequest && (
           <form
             onSubmit={handleSubmitLoan}
-            className="bg-[#344861] rounded-2xl p-6 border border-[#48F5C4]/40 space-y-5"
+            className="bg-[#344861]/70 rounded-2xl p-6 border border-white/[0.08] space-y-5"
           >
-            <h2 className="text-base font-bold text-white">{t.loans.submitTitle}</h2>
+            <h2 className="text-base font-bold text-[#F1F5F9]">{t.loans.submitTitle}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs text-slate-200 mb-1">{t.loans.borrowerName}</label>
+                <label className="block text-xs text-[#CBD5E1] mb-1">{t.loans.borrowerName}</label>
                 <input
                   required
                   value={borrowerName}
                   onChange={(e) => setBorrowerName(e.target.value)}
-                  className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
+                  className="touch-target w-full rounded-lg bg-[#101828] border border-white/[0.06] px-3 py-2 text-sm text-[#F1F5F9]"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-200 mb-1">{t.loans.projectName}</label>
+                <label className="block text-xs text-[#CBD5E1] mb-1">{t.loans.projectName}</label>
                 <input
                   required
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
                   placeholder={t.loans.projectPlaceholder}
-                  className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
+                  className="touch-target w-full rounded-lg bg-[#101828] border border-white/[0.06] px-3 py-2 text-sm text-[#F1F5F9]"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-200 mb-1">
+                <label className="block text-xs text-[#CBD5E1] mb-1">
                   {t.loans.supervisingPm}
                 </label>
                 <input
@@ -213,21 +284,21 @@ export default function LoansPage() {
                   value={projectManager}
                   onChange={(e) => setProjectManager(e.target.value)}
                   placeholder={t.loans.pmPlaceholder}
-                  className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
+                  className="touch-target w-full rounded-lg bg-[#101828] border border-white/[0.06] px-3 py-2 text-sm text-[#F1F5F9]"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-200 mb-1">{t.loans.checkoutDate}</label>
+                <label className="block text-xs text-[#CBD5E1] mb-1">{t.loans.checkoutDate}</label>
                 <input
                   type="date"
                   required
                   value={requestedDate}
                   onChange={(e) => setRequestedDate(e.target.value)}
-                  className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
+                  className="touch-target w-full rounded-lg bg-[#101828] border border-white/[0.06] px-3 py-2 text-sm text-[#F1F5F9] tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-200 mb-1">{t.loans.durationDays}</label>
+                <label className="block text-xs text-[#CBD5E1] mb-1">{t.loans.durationDays}</label>
                 <input
                   type="number"
                   min={1}
@@ -235,16 +306,16 @@ export default function LoansPage() {
                   required
                   value={durationDays}
                   onChange={(e) => setDurationDays(Number(e.target.value))}
-                  className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
+                  className="touch-target w-full rounded-lg bg-[#101828] border border-white/[0.06] px-3 py-2 text-sm text-[#F1F5F9] tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-200 mb-1">{t.loans.notes}</label>
+                <label className="block text-xs text-[#CBD5E1] mb-1">{t.loans.notes}</label>
                 <input
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder={t.loans.notesPlaceholder}
-                  className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
+                  className="touch-target w-full rounded-lg bg-[#101828] border border-white/[0.06] px-3 py-2 text-sm text-[#F1F5F9]"
                 />
               </div>
             </div>
@@ -252,7 +323,7 @@ export default function LoansPage() {
             {/* Line Items + Contextual In-Line Warnings */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-200">
+                <label className="text-xs font-semibold text-[#CBD5E1]">
                   {t.loans.requestedItems}
                 </label>
                 <button
@@ -285,7 +356,7 @@ export default function LoansPage() {
                             )
                           )
                         }
-                        className="touch-target flex-1 rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
+                        className="touch-target flex-1 rounded-lg bg-[#101828] border border-white/[0.06] px-3 py-2 text-sm text-[#F1F5F9]"
                       >
                         <option value="">{t.loans.selectItem}</option>
                         {branchItems.map((bi) => (
@@ -309,7 +380,7 @@ export default function LoansPage() {
                             )
                           )
                         }
-                        className="touch-target w-28 rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
+                        className="touch-target w-28 rounded-lg bg-[#101828] border border-white/[0.06] px-3 py-2 text-sm text-[#F1F5F9] tabular-nums"
                       />
                       {lineItems.length > 1 && (
                         <button
@@ -318,7 +389,8 @@ export default function LoansPage() {
                             setLineItems((prev) => prev.filter((_, i) => i !== idx))
                           }
                           aria-label="Remove item row"
-                          className="touch-target px-3 rounded-lg bg-[#101828] text-red-300 hover:text-red-200 cursor-pointer"
+                          title="Remove"
+                          className="icon-action rounded-lg bg-[#101828] border border-white/[0.06] text-rose-300 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -328,7 +400,7 @@ export default function LoansPage() {
                     {warningTags.length > 0 && (
                       <div
                         role="status"
-                        className="rounded-lg bg-amber-950/70 border border-amber-400/60 px-3.5 py-2.5 text-xs text-amber-100 flex items-start gap-2.5"
+                        className="rounded-lg bg-amber-950/60 border border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-200 flex items-start gap-2.5"
                       >
                         <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
                         <div>
@@ -346,21 +418,21 @@ export default function LoansPage() {
             </div>
 
             {/* Mandatory SOP Acknowledgment Toggle */}
-            <label className="touch-target flex items-start gap-3 rounded-xl bg-[#101828] border border-[#455D7A] p-4 cursor-pointer">
+            <label className="touch-target flex items-start gap-3 rounded-xl bg-[#344861]/40 border border-white/[0.06] p-4 cursor-pointer">
               <input
                 type="checkbox"
                 checked={sopAcknowledged}
                 onChange={(e) => setSopAcknowledged(e.target.checked)}
                 className="mt-0.5 h-5 w-5 accent-[#48F5C4] rounded"
               />
-              <span className="text-xs text-slate-200 leading-relaxed">
+              <span className="text-xs text-[#CBD5E1] leading-relaxed">
                 <strong className="text-[#48F5C4]">{t.loans.sopAckLabel}</strong>{' '}
                 {t.loans.sopAckText}
               </span>
             </label>
 
             {formError && (
-              <div className="rounded-lg bg-red-950/60 border border-red-400/50 p-3 text-xs text-red-200">
+              <div className="rounded-lg bg-rose-950/60 border border-rose-500/40 p-3 text-xs text-rose-200">
                 {formError}
               </div>
             )}
@@ -377,142 +449,151 @@ export default function LoansPage() {
         )}
 
         {actionError && (
-          <div className="rounded-lg bg-red-950/60 border border-red-400/50 p-3 text-xs text-red-200">
+          <div className="rounded-lg bg-rose-950/60 border border-rose-500/40 p-3 text-xs text-rose-200">
             {actionError}
           </div>
         )}
 
-        {/* Loans Queue / List */}
-        <div className="space-y-3">
-          {loans.map((loan) => {
-            const wh = whMap.get(loan.warehouse_id);
-            const statusColor =
-              loan.status === 'overdue'
-                ? 'bg-red-950/70 text-red-200 border-red-500/50'
-                : loan.status === 'pending'
-                ? 'bg-amber-950/60 text-amber-200 border-amber-500/40'
-                : loan.status === 'approved'
-                ? 'bg-sky-950/60 text-sky-200 border-sky-500/40'
-                : loan.status === 'returned'
-                ? 'bg-emerald-950/60 text-[#48F5C4] border-[#48F5C4]/40'
-                : 'bg-slate-800 text-slate-300 border-slate-600';
-
-            return (
-              <div
-                key={loan.id}
-                className="bg-[#344861] rounded-xl p-5 border border-[#455D7A] space-y-3"
+        {/* Loans Queue / Empty State */}
+        {loans.length === 0 ? (
+          <div className="bg-[#344861]/70 rounded-xl border border-white/[0.06] p-10 text-center flex flex-col items-center gap-3">
+            <PackageCheck className="w-8 h-8 text-[#94A3B8]" strokeWidth={1.5} />
+            <p className="text-sm font-medium text-[#CBD5E1]">{t.loans.emptyTitle}</p>
+            {canRequest && (
+              <button
+                type="button"
+                onClick={() => setShowRequestForm(true)}
+                className="touch-target inline-flex items-center gap-2 rounded-lg bg-[#48F5C4] text-[#101828] px-4 py-2 text-xs font-semibold cursor-pointer"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#101828] text-[#48F5C4]">
-                        {wh?.code ?? 'BR'}
-                      </span>
-                      <h3 className="text-base font-semibold text-white">{loan.project_name}</h3>
-                      <span
-                        className={`text-[11px] font-semibold uppercase px-2 py-0.5 rounded border ${statusColor}`}
-                      >
-                        {t.loans.statuses[loan.status]}
-                      </span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>{t.loans.emptyCta}</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {loans.map((loan) => {
+              const wh = whMap.get(loan.warehouse_id);
+
+              return (
+                <div
+                  key={loan.id}
+                  className="bg-[#344861]/70 rounded-xl p-5 border border-white/[0.06] space-y-3"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <BranchPill code={wh?.code ?? 'BR'} compact />
+                        <h3 className="text-base font-semibold text-[#F1F5F9]">
+                          {loan.project_name}
+                        </h3>
+                      </div>
+
+                      <LoanStepper status={loan.status} labels={t.loans.stepper} />
+
+                      <p className="text-xs text-[#94A3B8] tabular-nums">
+                        {t.loans.borrower}:{' '}
+                        <span className="text-[#CBD5E1]">{loan.borrower_name}</span> ·{' '}
+                        {t.loans.pm}: {loan.project_manager} · {t.loans.checkout}:{' '}
+                        {loan.requested_date} → {t.loans.due}: {loan.expected_return_date}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-300 mt-1">
-                      {t.loans.borrower}: <span className="text-white">{loan.borrower_name}</span> ·{' '}
-                      {t.loans.pm}: {loan.project_manager} · {t.loans.checkout}:{' '}
-                      {loan.requested_date} → {t.loans.due}: {loan.expected_return_date}
-                    </p>
-                  </div>
 
-                  {isOfficer && (
-                    <div className="flex flex-wrap gap-2">
-                      {loan.status === 'pending' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActionError(null);
-                              const res = approveLoanRequest(loan.id);
-                              if (!res.ok) setActionError(res.error ?? 'Error approving.');
-                            }}
-                            className="touch-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#48F5C4] text-[#101828] text-xs font-semibold cursor-pointer"
-                          >
-                            <Check className="w-4 h-4" />
-                            <span>{t.loans.approveIssue}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActionError(null);
-                              setRejectTarget(loan);
-                            }}
-                            className="touch-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-950/60 border border-red-500/40 text-red-200 text-xs font-semibold cursor-pointer"
-                          >
-                            <X className="w-4 h-4" />
-                            <span>{t.loans.reject}</span>
-                          </button>
-                        </>
-                      )}
-
-                      {(loan.status === 'approved' || loan.status === 'overdue') && (
-                        <button
-                          type="button"
-                          onClick={() => openReturnModal(loan)}
-                          className="touch-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#48F5C4] text-[#101828] text-xs font-semibold cursor-pointer"
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                          <span>{t.loans.intakeReturn}</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="bg-[#101828] rounded-lg p-3 space-y-1.5">
-                  {loan.items.map((li) => {
-                    const inv = itemMap.get(li.item_id);
-                    return (
-                      <div
-                        key={li.id}
-                        className="flex flex-wrap items-center justify-between text-xs text-slate-200"
-                      >
-                        <span>
-                          {li.quantity_requested}x{' '}
-                          <span className="font-medium text-white">
-                            {inv?.name ?? 'Catalog Item'}
-                          </span>
-                        </span>
-                        {li.return_condition && (
-                          <span className="text-[11px] text-slate-300">
-                            <strong
-                              className={
-                                li.return_condition === 'damaged'
-                                  ? 'text-red-300'
-                                  : li.return_condition === 'used_fair'
-                                  ? 'text-amber-300'
-                                  : 'text-[#48F5C4]'
-                              }
+                    {isOfficer && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        {loan.status === 'pending' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionError(null);
+                                const res = approveLoanRequest(loan.id);
+                                if (!res.ok) setActionError(res.error ?? 'Error approving.');
+                              }}
+                              title={t.loans.approveIssue}
+                              aria-label={t.loans.approveIssue}
+                              className="icon-action rounded-lg bg-[#48F5C4] text-[#101828] cursor-pointer"
                             >
-                              {li.return_condition === 'damaged'
-                                ? t.loans.returnTags.red
-                                : li.return_condition === 'used_fair'
-                                ? t.loans.returnTags.yellow
-                                : t.loans.returnTags.green}
-                            </strong>
-                          </span>
+                              <Check className="w-5 h-5" strokeWidth={2} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionError(null);
+                                setRejectTarget(loan);
+                              }}
+                              title={t.loans.reject}
+                              aria-label={t.loans.reject}
+                              className="icon-action rounded-lg bg-rose-950/60 border border-rose-500/30 text-rose-300 cursor-pointer"
+                            >
+                              <X className="w-5 h-5" strokeWidth={2} />
+                            </button>
+                          </>
+                        )}
+
+                        {(loan.status === 'approved' || loan.status === 'overdue') && (
+                          <button
+                            type="button"
+                            onClick={() => openReturnModal(loan)}
+                            title={t.loans.intakeReturn}
+                            aria-label={t.loans.intakeReturn}
+                            className="icon-action rounded-lg bg-[#48F5C4] text-[#101828] cursor-pointer"
+                          >
+                            <RotateCcw className="w-5 h-5" strokeWidth={2} />
+                          </button>
                         )}
                       </div>
-                    );
-                  })}
-                </div>
+                    )}
+                  </div>
 
-                {loan.rejection_reason && (
-                  <p className="text-xs text-red-300">
-                    {t.loans.rejectionReason}: {loan.rejection_reason}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  <div className="bg-[#344861]/40 rounded-lg border border-white/[0.06] p-3 space-y-1.5">
+                    {loan.items.map((li) => {
+                      const inv = itemMap.get(li.item_id);
+                      return (
+                        <div
+                          key={li.id}
+                          className="flex flex-wrap items-center justify-between text-xs text-[#CBD5E1]"
+                        >
+                          <span>
+                            <span className="tabular-nums">{li.quantity_requested}x</span>{' '}
+                            <span className="font-medium text-[#F1F5F9]">
+                              {inv?.name ?? 'Catalog Item'}
+                            </span>
+                          </span>
+                          {li.return_condition && (
+                            <span className="text-[11px] font-semibold">
+                              <strong
+                                className={
+                                  li.return_condition === 'damaged'
+                                    ? 'text-rose-300'
+                                    : li.return_condition === 'used_fair'
+                                    ? 'text-amber-300'
+                                    : 'text-[#48F5C4]'
+                                }
+                              >
+                                {li.return_condition === 'damaged'
+                                  ? t.loans.returnTags.red
+                                  : li.return_condition === 'used_fair'
+                                  ? t.loans.returnTags.yellow
+                                  : t.loans.returnTags.green}
+                              </strong>
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {loan.rejection_reason && (
+                    <p className="text-xs text-rose-300">
+                      {t.loans.rejectionReason}: {loan.rejection_reason}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Reject Modal */}
         {rejectTarget && (
@@ -523,12 +604,12 @@ export default function LoansPage() {
             <form
               onSubmit={handleConfirmReject}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#344861] rounded-2xl max-w-md w-full p-6 border border-[#455D7A] space-y-4"
+              className="bg-[#344861] rounded-2xl max-w-md w-full p-6 border border-white/[0.08] space-y-4"
             >
-              <h3 className="text-base font-bold text-white">{t.loans.rejectTitle}</h3>
-              <p className="text-xs text-slate-300">
+              <h3 className="text-base font-bold text-[#F1F5F9]">{t.loans.rejectTitle}</h3>
+              <p className="text-xs text-[#CBD5E1]">
                 {t.loans.rejectPrompt}{' '}
-                <span className="text-white font-medium">{rejectTarget.project_name}</span>.
+                <span className="text-[#F1F5F9] font-medium">{rejectTarget.project_name}</span>.
               </p>
               <textarea
                 rows={3}
@@ -536,19 +617,19 @@ export default function LoansPage() {
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
                 placeholder={t.loans.rejectPlaceholder}
-                className="w-full rounded-lg bg-[#101828] border border-[#455D7A] p-3 text-sm text-white"
+                className="w-full rounded-lg bg-[#101828] border border-white/[0.06] p-3 text-sm text-[#F1F5F9]"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setRejectTarget(null)}
-                  className="touch-target px-4 py-2 rounded-lg bg-[#101828] text-xs text-slate-300 cursor-pointer"
+                  className="touch-target px-4 py-2 rounded-lg bg-[#101828] text-xs text-[#CBD5E1] cursor-pointer"
                 >
                   {t.cancel}
                 </button>
                 <button
                   type="submit"
-                  className="touch-target px-4 py-2 rounded-lg bg-red-500 text-white text-xs font-semibold cursor-pointer"
+                  className="touch-target px-4 py-2 rounded-lg bg-rose-500 text-white text-xs font-semibold cursor-pointer"
                 >
                   {t.loans.confirmReject}
                 </button>
@@ -557,7 +638,7 @@ export default function LoansPage() {
           </div>
         )}
 
-        {/* Return Inspection Modal */}
+        {/* Return Inspection Modal with Tactile Green / Yellow / Red Radio Cards */}
         {returnTarget && (
           <div
             className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overflow-y-auto"
@@ -566,75 +647,121 @@ export default function LoansPage() {
             <form
               onSubmit={handleConfirmReturn}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#344861] rounded-2xl max-w-lg w-full p-6 border border-[#455D7A] space-y-4"
+              className="bg-[#344861] rounded-2xl max-w-lg w-full p-6 border border-white/[0.08] space-y-4"
             >
               <div className="flex items-center gap-2">
                 <ClipboardCheck className="w-5 h-5 text-[#48F5C4]" />
-                <h3 className="text-base font-bold text-white">{t.loans.returnTitle}</h3>
+                <h3 className="text-base font-bold text-[#F1F5F9]">{t.loans.returnTitle}</h3>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {returnTarget.items.map((li) => {
                   const inv = itemMap.get(li.item_id);
                   const current = inspections[li.id] ?? {
                     return_condition: 'used_good' as ItemCondition,
                     is_reusable_on_return: true,
                   };
+                  const tagOptions: {
+                    value: ItemCondition;
+                    label: string;
+                    dot: string;
+                    activeStyle: string;
+                  }[] = [
+                    {
+                      value: 'used_good',
+                      label: t.loans.returnTags.green,
+                      dot: 'bg-[#48F5C4]',
+                      activeStyle: 'border-[#48F5C4] bg-[#101828]',
+                    },
+                    {
+                      value: 'used_fair',
+                      label: t.loans.returnTags.yellow,
+                      dot: 'bg-amber-400',
+                      activeStyle: 'border-amber-400 bg-amber-950/40',
+                    },
+                    {
+                      value: 'damaged',
+                      label: t.loans.returnTags.red,
+                      dot: 'bg-rose-400',
+                      activeStyle: 'border-rose-400 bg-rose-950/40',
+                    },
+                  ];
+
                   return (
-                    <div key={li.id} className="bg-[#101828] rounded-xl p-3.5 space-y-2.5">
-                      <p className="text-xs font-semibold text-white">
-                        {li.quantity_issued}x {inv?.name ?? 'Item'}
+                    <div
+                      key={li.id}
+                      className="bg-[#344861]/40 rounded-xl p-4 border border-white/[0.06] space-y-3"
+                    >
+                      <p className="text-xs font-semibold text-[#F1F5F9]">
+                        <span className="tabular-nums">{li.quantity_issued}x</span>{' '}
+                        {inv?.name ?? 'Item'}
                       </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <select
-                          value={current.return_condition}
+
+                      <div className="grid grid-cols-1 gap-2" role="radiogroup">
+                        {tagOptions.map((opt) => {
+                          const selected =
+                            current.return_condition === opt.value ||
+                            (opt.value === 'used_good' && current.return_condition === 'new');
+                          return (
+                            <label
+                              key={opt.value}
+                              className={`touch-target flex items-center gap-3 rounded-lg border px-3.5 py-2.5 text-xs font-medium cursor-pointer transition-colors ${
+                                selected
+                                  ? `${opt.activeStyle} text-[#F1F5F9]`
+                                  : 'border-white/[0.06] bg-[#101828]/60 text-[#CBD5E1] hover:border-white/20'
+                              }`}
+                            >
+                              <input
+                                type="radio"
+                                name={`condition-${li.id}`}
+                                value={opt.value}
+                                checked={selected}
+                                onChange={() =>
+                                  setInspections((prev) => ({
+                                    ...prev,
+                                    [li.id]: {
+                                      return_condition: opt.value,
+                                      is_reusable_on_return: opt.value !== 'damaged',
+                                    },
+                                  }))
+                                }
+                                className="sr-only"
+                              />
+                              <span className={`w-3 h-3 rounded-full shrink-0 ${opt.dot}`} />
+                              <span>{opt.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+
+                      <label className="touch-target flex items-center gap-2 text-xs text-[#CBD5E1] pt-1">
+                        <input
+                          type="checkbox"
+                          checked={current.is_reusable_on_return}
                           onChange={(e) =>
                             setInspections((prev) => ({
                               ...prev,
-                              [li.id]: {
-                                ...current,
-                                return_condition: e.target.value as ItemCondition,
-                                is_reusable_on_return: e.target.value !== 'damaged',
-                              },
+                              [li.id]: { ...current, is_reusable_on_return: e.target.checked },
                             }))
                           }
-                          className="touch-target rounded-lg bg-[#344861] border border-[#455D7A] px-3 py-2 text-xs text-white"
-                        >
-                          <option value="new">{t.conditions.new}</option>
-                          <option value="used_good">{t.conditions.used_good}</option>
-                          <option value="used_fair">{t.conditions.used_fair}</option>
-                          <option value="damaged">{t.conditions.damaged}</option>
-                        </select>
-
-                        <label className="touch-target flex items-center gap-2 text-xs text-slate-200 px-2">
-                          <input
-                            type="checkbox"
-                            checked={current.is_reusable_on_return}
-                            onChange={(e) =>
-                              setInspections((prev) => ({
-                                ...prev,
-                                [li.id]: { ...current, is_reusable_on_return: e.target.checked },
-                              }))
-                            }
-                            className="h-4 w-4 accent-[#48F5C4]"
-                          />
-                          <span>{t.loans.reusableStock}</span>
-                        </label>
-                      </div>
+                          className="h-4 w-4 accent-[#48F5C4]"
+                        />
+                        <span>{t.loans.reusableStock}</span>
+                      </label>
                     </div>
                   );
                 })}
               </div>
 
               <div>
-                <label className="block text-xs text-slate-200 mb-1">
+                <label className="block text-xs text-[#CBD5E1] mb-1">
                   {t.loans.inspectionNotes}
                 </label>
                 <input
                   value={returnNotes}
                   onChange={(e) => setReturnNotes(e.target.value)}
                   placeholder={t.loans.inspectionPlaceholder}
-                  className="touch-target w-full rounded-lg bg-[#101828] border border-[#455D7A] px-3 py-2 text-sm text-white"
+                  className="touch-target w-full rounded-lg bg-[#101828] border border-white/[0.06] px-3 py-2 text-sm text-[#F1F5F9]"
                 />
               </div>
 
@@ -642,7 +769,7 @@ export default function LoansPage() {
                 <button
                   type="button"
                   onClick={() => setReturnTarget(null)}
-                  className="touch-target px-4 py-2 rounded-lg bg-[#101828] text-xs text-slate-300 cursor-pointer"
+                  className="touch-target px-4 py-2 rounded-lg bg-[#101828] text-xs text-[#CBD5E1] cursor-pointer"
                 >
                   {t.cancel}
                 </button>

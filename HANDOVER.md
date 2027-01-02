@@ -98,3 +98,14 @@ npm run lint && npm run build
 ```
 
 All 7 application routes (`/`, `/catalog`, `/loans`, `/audits`, `/guidelines`, `/audit-logs`, `/team`) compile cleanly with zero ESLint or TypeScript errors.
+
+---
+
+## 6. UI/UX Polish & Operational Enhancements
+
+- **Theme, Elevation & Branch Context:** Unified `60-30-10` surface elevation (`#101828` base, `bg-[#344861]/70` cards, `bg-[#344861]/40` inset wells, `border-white/[0.06]`), `#F1F5F9` / `#CBD5E1` / `#94A3B8` typography hierarchy, semantic amber/coral-red statuses, and a persistent color-coded **Global Branch Pill** (`ASW`, `CAI-MD`, `DMT`, `ALL`) in the top bar and cards (`src/components/BranchPill.tsx`).
+- **Icon-Led Action Controls & Motion:** `44×44px` icon action buttons (`.icon-action`) with `aria-label`, tooltip `title`, subtle 160ms hover/press micro-interactions, `.rtl-flip` directional icons in Arabic RTL mode, and `prefers-reduced-motion` support (`src/app/globals.css`).
+- **Icon-Led Big-Number Grids:** Implemented on both the **Executive Overview Dashboard (`/`)** KPI strip and the **Sign-In (`/`)** *Our Reach & Impact* showcase alongside `src/components/BrandMark.tsx`, using thin outline Lucide icons (`strokeWidth={1.5}`), `tabular-nums`, comma formatting, and full EN/AR localization.
+- **Human-Readable Audit Logs (`/audit-logs`):** Metadata payloads render as clean localized EN/AR summary chips with an expandable **Raw JSON** toggle button per row.
+- **Catalog, Loans & Audits Enhancements:** Slim availability progress bars and compact condition/property chips on `/catalog`; a 4-step visual status stepper and tactile Green/Yellow/Red inspection radio cards on `/loans`; live `>2%` consumable and missing durable asset variance highlighting on `/audits`; and actionable empty states across all filtered views.
+

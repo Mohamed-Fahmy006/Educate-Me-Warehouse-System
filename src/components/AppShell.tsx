@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -17,12 +17,21 @@ import {
   X,
 } from 'lucide-react';
 import { EducateMeMark } from '@/components/BrandMark';
+import { BranchPill } from '@/components/BranchPill';
 import { useInventory } from '@/context/InventoryContext';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, logout, lang, setLang, t } = useInventory();
+  const { user, logout, lang, setLang, t, warehouses, selectedWarehouseId } = useInventory();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const activeBranch = useMemo(() => {
+    if (selectedWarehouseId === 'ALL') {
+      return { code: 'ALL', label: t.dashboard.allBranches };
+    }
+    const found = warehouses.find((w) => w.id === selectedWarehouseId);
+    return found ? { code: found.code, label: found.city } : { code: 'ALL', label: t.dashboard.allBranches };
+  }, [selectedWarehouseId, warehouses, t.dashboard.allBranches]);
 
   if (!user) return <>{children}</>;
 
@@ -41,17 +50,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isRtl = lang === 'ar';
 
   return (
-    <div className="min-h-screen flex bg-[#101828] text-slate-50">
+    <div className="min-h-screen flex bg-[#101828] text-[#F1F5F9]">
       {/* Collapsed-by-default Desktop Sidebar (Expands on Hover) */}
       <aside
-        className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 z-40 w-[72px] hover:w-64 group/nav bg-[#101828] border-[#344861] transition-[width] duration-200 ease-out overflow-hidden no-print ${
+        className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 z-40 w-[72px] hover:w-64 group/nav bg-[#101828] border-white/[0.06] transition-[width] duration-200 ease-out overflow-hidden no-print ${
           isRtl ? 'lg:right-0 border-l' : 'lg:left-0 border-r'
         }`}
       >
         <div className="flex flex-col flex-1 min-h-0 px-3 py-5">
           {/* Brand Header */}
-          <div className="flex items-center gap-3 px-1.5 pb-5 border-b border-[#344861] min-h-[48px]">
-            <div className="w-10 h-10 rounded-lg bg-[#344861] flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 px-1.5 pb-5 border-b border-white/[0.06] min-h-[48px]">
+            <div className="w-10 h-10 rounded-lg bg-[#344861]/70 border border-white/[0.06] flex items-center justify-center shrink-0">
               <EducateMeMark className="w-6 h-6" />
             </div>
             <div className="opacity-0 group-hover/nav:opacity-100 transition-opacity duration-150 whitespace-nowrap overflow-hidden">
@@ -76,13 +85,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   title={item.label}
-                  className={`touch-target flex items-center gap-3.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 whitespace-nowrap ${
+                  className={`touch-target flex items-center gap-3.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#48F5C4] ${
                     isActive
-                      ? 'bg-[#344861] text-[#48F5C4]'
-                      : 'text-slate-300 hover:bg-[#344861]/70 hover:text-white'
+                      ? 'bg-[#344861]/80 text-[#48F5C4]'
+                      : 'text-[#CBD5E1] hover:bg-[#344861]/50 hover:text-[#F1F5F9]'
                   }`}
                 >
-                  <Icon className="w-5 h-5 shrink-0" />
+                  <Icon className="w-5 h-5 shrink-0" strokeWidth={1.75} />
                   <span className="opacity-0 group-hover/nav:opacity-100 transition-opacity duration-150">
                     {item.label}
                   </span>
@@ -92,24 +101,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           {/* Footer: AR/EN Toggle, User Info, Sign Out */}
-          <div className="pt-4 border-t border-[#344861] space-y-2">
-            {/* AR / EN Language Switcher */}
+          <div className="pt-4 border-t border-white/[0.06] space-y-2">
             <button
               type="button"
               onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
               title={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}
-              className="touch-target w-full flex items-center gap-3.5 px-3 py-2 rounded-lg bg-[#101828] border border-[#344861] hover:border-[#48F5C4]/60 text-xs font-semibold text-slate-200 transition-colors duration-150 whitespace-nowrap cursor-pointer"
+              aria-label={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}
+              className="touch-target w-full flex items-center gap-3.5 px-3 py-2 rounded-lg bg-[#344861]/40 border border-white/[0.06] hover:border-[#48F5C4]/50 text-xs font-semibold text-[#CBD5E1] transition-colors duration-150 whitespace-nowrap cursor-pointer"
             >
-              <Languages className="w-5 h-5 shrink-0 text-[#48F5C4]" />
+              <Languages className="w-5 h-5 shrink-0 text-[#48F5C4]" strokeWidth={1.75} />
               <span className="opacity-0 group-hover/nav:opacity-100 transition-opacity duration-150 flex items-center gap-1.5">
-                <span className={lang === 'en' ? 'text-[#48F5C4]' : 'text-slate-400'}>EN</span>
-                <span className="text-slate-500">/</span>
-                <span className={lang === 'ar' ? 'text-[#48F5C4]' : 'text-slate-400'}>AR</span>
+                <span className={lang === 'en' ? 'text-[#48F5C4]' : 'text-[#94A3B8]'}>EN</span>
+                <span className="text-[#94A3B8]">/</span>
+                <span className={lang === 'ar' ? 'text-[#48F5C4]' : 'text-[#94A3B8]'}>AR</span>
               </span>
             </button>
 
             <div className="px-2 opacity-0 group-hover/nav:opacity-100 transition-opacity duration-150 whitespace-nowrap overflow-hidden">
-              <p className="text-xs font-semibold text-white truncate">{user.full_name}</p>
+              <p className="text-xs font-semibold text-[#F1F5F9] truncate">{user.full_name}</p>
               <p className="text-[11px] text-[#48F5C4]">{roleLabel}</p>
             </div>
 
@@ -117,9 +126,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => logout()}
               title={t.signOut}
-              className="touch-target w-full flex items-center gap-3.5 px-3 py-2.5 rounded-lg bg-[#344861] hover:bg-[#344861]/80 text-slate-200 hover:text-white text-sm font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer"
+              aria-label={t.signOut}
+              className="touch-target w-full flex items-center gap-3.5 px-3 py-2.5 rounded-lg bg-[#344861]/70 hover:bg-[#344861] border border-white/[0.06] text-[#CBD5E1] hover:text-[#F1F5F9] text-sm font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer"
             >
-              <LogOut className="w-5 h-5 shrink-0" />
+              <LogOut className="w-5 h-5 shrink-0" strokeWidth={1.75} />
               <span className="opacity-0 group-hover/nav:opacity-100 transition-opacity duration-150">
                 {t.signOut}
               </span>
@@ -128,18 +138,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Mobile Header & Drawer */}
+      {/* Main Content Wrapper */}
       <div className={`flex-1 flex flex-col min-w-0 ${isRtl ? 'lg:pr-[72px]' : 'lg:pl-[72px]'}`}>
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[#101828] border-b border-[#344861] no-print">
+        {/* Persistent Top Context Bar (Desktop) */}
+        <div className="hidden lg:flex items-center justify-between px-8 py-3 border-b border-white/[0.06] bg-[#101828] no-print">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-medium text-[#94A3B8]">{t.branchContext}:</span>
+            <BranchPill code={activeBranch.code} label={activeBranch.label} />
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-[#CBD5E1]">{user.full_name}</span>
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#344861]/70 border border-white/[0.06] text-[#48F5C4]">
+              {roleLabel}
+            </span>
+          </div>
+        </div>
+
+        {/* Mobile Header */}
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[#101828] border-b border-white/[0.06] no-print">
           <div className="flex items-center gap-2.5">
             <EducateMeMark className="w-6 h-6" />
-            <span className="font-semibold text-sm text-white">Educate Me</span>
+            <BranchPill code={activeBranch.code} compact />
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
-              className="touch-target px-2.5 rounded-lg bg-[#344861] text-xs font-semibold text-[#48F5C4] cursor-pointer"
+              aria-label="Toggle language"
+              className="icon-action px-2.5 rounded-lg bg-[#344861]/70 border border-white/[0.06] text-xs font-semibold text-[#48F5C4] cursor-pointer"
             >
               {lang === 'en' ? 'AR' : 'EN'}
             </button>
@@ -147,7 +173,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label="Toggle navigation menu"
-              className="touch-target flex items-center justify-center rounded-lg bg-[#344861] text-white"
+              className="icon-action rounded-lg bg-[#344861]/70 border border-white/[0.06] text-[#F1F5F9]"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -160,7 +186,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={() => setMobileOpen(false)}
           >
             <div
-              className="w-64 h-full bg-[#101828] border-r border-[#344861] p-4 flex flex-col drawer-transition"
+              className="w-64 h-full bg-[#101828] border-r border-white/[0.06] p-4 flex flex-col drawer-transition"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="bg-white rounded-lg px-3 py-2 mb-4 flex items-center justify-center">
@@ -181,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       className={`touch-target flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
-                        isActive ? 'bg-[#344861] text-[#48F5C4]' : 'text-slate-300'
+                        isActive ? 'bg-[#344861]/80 text-[#48F5C4]' : 'text-[#CBD5E1]'
                       }`}
                     >
                       <Icon className="w-4 h-4 shrink-0" />
@@ -193,7 +219,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => logout()}
-                className="touch-target w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-[#344861] text-white text-sm font-medium"
+                className="touch-target w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-[#344861]/70 border border-white/[0.06] text-[#F1F5F9] text-sm font-medium"
               >
                 <LogOut className="w-4 h-4" />
                 <span>{t.signOut}</span>

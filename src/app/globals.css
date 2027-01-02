@@ -4,8 +4,9 @@
   --bg-base: #101828;
   --bg-surface: #344861;
   --accent: #48F5C4;
-  --text-primary: #F8FAFC;
-  --text-muted: #CBD5E1;
+  --text-primary: #F1F5F9;
+  --text-body: #CBD5E1;
+  --text-muted: #94A3B8;
 }
 
 @theme inline {
@@ -18,11 +19,11 @@
 html,
 body {
   background-color: #101828;
-  color: #F8FAFC;
+  color: #F1F5F9;
   font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-/* Motion & Interaction Matrix (MVP Baseline) */
+/* Motion & Interaction Matrix */
 @keyframes skeletonPulse {
   0%, 100% {
     opacity: 0.45;
@@ -45,14 +46,45 @@ body {
   min-height: 44px;
 }
 
+/* Subtle micro-interactions for icon action buttons */
+.icon-action {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 160ms cubic-bezier(0, 0, 0.2, 1),
+    background-color 160ms cubic-bezier(0, 0, 0.2, 1),
+    border-color 160ms cubic-bezier(0, 0, 0.2, 1),
+    color 160ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.icon-action:hover {
+  transform: scale(1.05);
+}
+
+.icon-action:active {
+  transform: scale(0.95);
+}
+
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton-loader,
   .drawer-transition,
+  .icon-action,
   * {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .icon-action:hover,
+  .icon-action:active {
+    transform: none !important;
   }
 }
 

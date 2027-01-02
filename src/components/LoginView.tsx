@@ -76,7 +76,7 @@ export function LoginView() {
     <div className="min-h-screen flex items-center justify-center bg-[#101828] px-4 py-8">
       <div className="w-full max-w-3xl grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
         {/* Left: Compact Sign-In Card */}
-        <div className="md:col-span-6 w-full max-w-sm mx-auto bg-[#344861] rounded-xl p-6 sm:p-7 border border-[#455D7A]">
+        <div className="md:col-span-6 w-full max-w-sm mx-auto bg-[#344861]/70 rounded-xl p-6 sm:p-7 border border-white/[0.06]">
           {/* AR / EN Toggle */}
           <div className="flex justify-end mb-3">
             <div className="inline-flex rounded-lg bg-[#101828] p-0.5 border border-[#455D7A]">
@@ -255,13 +255,13 @@ export function LoginView() {
         {/* Right: Educate Me 'Our Reach & Impact' Showcase */}
         <section
           aria-label={t.reach.title}
-          className="md:col-span-6 w-full bg-[#344861] rounded-xl p-6 sm:p-7 border border-[#455D7A] space-y-6"
+          className="md:col-span-6 w-full bg-[#344861]/70 rounded-xl p-6 sm:p-7 border border-white/[0.06] space-y-6"
         >
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-lg bg-[#101828] border border-[#455D7A] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-lg bg-[#344861]/40 border border-white/[0.06] flex items-center justify-center shrink-0">
               <EducateMeMark className="w-7 h-7" />
             </div>
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-white">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[#F1F5F9]">
               {t.reach.title}
             </h2>
           </div>
@@ -277,14 +277,14 @@ export function LoginView() {
               return (
                 <div
                   key={stat.label}
-                  className="bg-[#101828] rounded-xl p-4 border border-[#455D7A] flex flex-col items-start text-start gap-2.5"
+                  className="bg-[#344861]/40 rounded-xl p-4 border border-white/[0.06] flex flex-col items-start text-start gap-2.5"
                 >
                   <Icon className="w-6 h-6 text-[#48F5C4]" strokeWidth={1.5} aria-hidden="true" />
                   <div>
                     <p className="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-[#48F5C4]">
                       {formatNumber(stat.value)}
                     </p>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mt-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8] mt-1">
                       {stat.label}
                     </p>
                   </div>
